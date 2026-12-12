@@ -164,6 +164,19 @@ const transcript: TranscriptLine[] = [
 
 export const tenerife: AccidentStory = {
   id: 'tenerife',
+  speakers: {
+    TWR: { name: 'Kule', cls: 'twr' },
+    'KLM-RT': { name: 'KLM 4805 (telsiz)', cls: 'klm' },
+    'KLM-CAPT': { name: 'KLM Kaptan', cls: 'klm' },
+    'KLM-FO': { name: 'KLM F/O', cls: 'klm' },
+    'KLM-FE': { name: 'KLM F/E', cls: 'klm' },
+    'PAA-RT': { name: 'Clipper 1736 (telsiz)', cls: 'pan' },
+    'PAA-CAPT': { name: 'Pan Am Kaptan', cls: 'pan' },
+    'PAA-FO': { name: 'Pan Am F/O', cls: 'pan' },
+    'PAA-FE': { name: 'Pan Am F/E', cls: 'pan' },
+    EVENT: { name: 'Olay', cls: 'evt' },
+  },
+  cheeseLead: "Tenerife'de dört katmanın delikleri aynı anda hizalandı.",
   simEnd: T('17:07:30'),
   impactT: T('17:06:50'),
   transcript,
@@ -230,6 +243,7 @@ export const tenerife: AccidentStory = {
       start: 0,
       end: 0,
       camera: 'apron',
+      photo: 0,
       body: [
         'KLM 4805 Los Rodeos\'a yaklaşık 13:38\'de, Pan Am 1736 ise yaklaşık 14:15\'te iner. Meydan, bu kadar çok ve büyük uçağı ağırlamak için tasarlanmamıştır: ana apron (park sahası) dolar ve paralel taksi yolunun bir kısmı park yeri olarak kullanılmak zorunda kalınır.',
         'Pan Am, KLM\'nin arkasına park eder. Las Palmas yeniden açıldığında Pan Am kalkışa hazırdır, ama apronun çıkışını KLM kapatmaktadır. Pan Am ekibi aradaki boşluğu ölçtürür: geçmek için yeterli değildir.',
@@ -891,5 +905,13 @@ export const tenerife: AccidentStory = {
       note: 'Swiss Cheese modeli.',
     },
   ],
-  photos: [],
+  photos: [
+    {
+      src: './photos/tenerife-n736pa-heathrow-1977.jpg',
+      caption: 'Pan Am Boeing 747-121 N736PA "Clipper Victor", Londra Heathrow, 5 Mart 1977 — kazadan üç hafta önce',
+      author: 'Paul Seymour',
+      license: 'CC BY-SA 4.0',
+      url: 'https://commons.wikimedia.org/wiki/File:N736PA_Clipper_Victor_Pan_Am_Boeing_747-121,_London_Heathrow.jpg',
+    },
+  ],
 }

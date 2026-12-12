@@ -30,7 +30,7 @@ export const useStore = create<State>((set) => ({
   view: 'globe',
   year: 1977,
   selectedId: 'tenerife',
-  openAccident: (id) => set({ view: 'accident', selectedId: id, simT: 0, chapter: 0, playing: false, cameraOverride: null }),
+  openAccident: (id) => set({ view: 'accident', selectedId: id, simT: 0, chapter: 0, playing: false, playUntil: null, cameraOverride: null }),
   backToGlobe: () => set({ view: 'globe', playing: false }),
   setYear: (year) => set({ year }),
   select: (selectedId) => set({ selectedId }),

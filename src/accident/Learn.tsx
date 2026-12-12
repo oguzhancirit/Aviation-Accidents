@@ -117,7 +117,7 @@ export default function Learn({ story }: { story: AccidentStory }) {
       {sub === 'cheese' && (
         <div>
           <p className="lead">
-            James Reason'ın modeli: her savunma katmanında "delikler" vardır. Tenerife'de dört katmanın delikleri aynı anda hizalandı. Zamanı olan maddelere tıklayarak o
+            James Reason'ın modeli: her savunma katmanında "delikler" vardır. {story.cheeseLead} Zamanı olan maddelere tıklayarak o
             ana gidebilirsin.
           </p>
           <CheeseSvg n={story.cheese.length} />

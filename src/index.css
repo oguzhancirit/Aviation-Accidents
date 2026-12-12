@@ -202,7 +202,7 @@ p { line-height: 1.55; }
 .tl-marks { position: absolute; left: 0; right: 0; top: 2px; height: 26px; pointer-events: none; }
 .tl-marks span { position: absolute; top: 0; width: 2px; height: 8px; background: rgba(160, 190, 230, 0.5); }
 .tl-marks span.impact { background: var(--red); height: 26px; width: 3px; }
-.tl-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-labels { position: relative; height: 16px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tl-labels .red { color: #ff8a80; font-weight: 700; }
 .speeds { display: flex; gap: 4px; }
 .speeds button { border: 1px solid var(--line); background: transparent; border-radius: 9px; padding: 6px 9px; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -313,3 +313,12 @@ p { line-height: 1.55; }
   .story-panel { top: calc(46vh + 64px); left: 0; right: 0; bottom: 0; width: auto; border-radius: 0; border-left: 0; border-right: 0; }
   .story-body h2 { font-size: 19px; }
 }
+
+/* DOM etiket katmanı (drei Html yerine) */
+.label-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.label-layer .lbl { position: absolute; left: 0; top: 0; will-change: transform; }
+.tl-labels span { position: absolute; top: 0; white-space: nowrap; }
+.ch-photo { margin: 12px 0; }
+.ch-photo img { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--line); }
+.ch-photo figcaption { font-size: 11.5px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+.ch-photo a { color: var(--accent); }

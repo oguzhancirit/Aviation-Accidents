@@ -1,8 +1,6 @@
-import { Html } from '@react-three/drei'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { valueNoise } from '../lib/noise'
-import { useStore } from '../store'
 import { EXITS, RWY_LEN, RWY_W, TAXI_Z } from './paths'
 
 /** Los Rodeos (GCXO) 1977 — pist 12/30, 3.400 × 45 m. Apron ve paralel taksi yolu
@@ -360,8 +358,6 @@ export default function Airport() {
   }, [])
   const taxiMat = useMemo(() => new THREE.MeshStandardMaterial({ map: taxiTexture(), roughness: 0.92 }), [])
   const shoulder = useMemo(() => new THREE.MeshStandardMaterial({ color: '#7d7a72', roughness: 1 }), [])
-  const cam = useStore((s) => s.cameraOverride ?? s.camera)
-  const showLabels = cam === 'top' || cam === 'overview' || cam === 'c3'
 
   const edge = useMemo(() => {
     const p: [number, number, number][] = []
@@ -433,23 +429,6 @@ export default function Airport() {
       {/* orta hat ışıkları — ARIZALI (yanmıyor) */}
       <Lights positions={dead} color="#232528" size={0.3} />
 
-      {/* etiketler hiç sökülmez (drei Html söküm yarışı); yalnızca gizlenir */}
-      <group>
-          {EXITS.map((e) => (
-            <Html key={e.id} position={[(e.x + ('tx' in e && e.tx ? e.tx : e.x)) / 2, 18, TAXI_Z / 2]} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
-              <div className={`exit-tag ${e.id === 'C-3' ? 'hl' : ''} ${showLabels ? '' : 'hidden'}`}>{e.id}</div>
-            </Html>
-          ))}
-          <Html position={[60, 20, 45]} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
-            <div className={`exit-tag rwy ${showLabels ? '' : 'hidden'}`}>RWY 12</div>
-          </Html>
-          <Html position={[RWY_LEN - 60, 20, 45]} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
-            <div className={`exit-tag rwy ${showLabels ? '' : 'hidden'}`}>RWY 30</div>
-          </Html>
-          <Html position={[700, 42, -530]} center zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
-            <div className={`exit-tag twr ${showLabels ? '' : 'hidden'}`}>Kule</div>
-          </Html>
-      </group>
     </group>
   )
 }

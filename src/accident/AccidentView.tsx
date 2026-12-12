@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { tenerife } from '../data/tenerife'
-import type { AccidentStory, CameraPreset, Term, Verification } from '../data/types'
-import { fmtClock } from '../lib/geo'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import type { AccidentStory, Term, Verification } from '../data/types'
 import { useStore } from '../store'
-import { klmState, panamState, visibility } from './paths'
-import Scene3D from './Scene3D'
 import Learn from './Learn'
-import CockpitFrame from './CockpitFrame'
 import { SoundButton, useAudioDirector, useSoundOn } from './AudioDirector'
-
-const STORIES: Record<string, AccidentStory> = { tenerife }
+import { KITS } from './kits'
+import type { Kit } from './kits/types'
+import { LabelLayer } from './labels'
 
 export function VBadge({ v }: { v: Verification }) {
   if (v === 'report') return null
@@ -19,30 +15,6 @@ export function VBadge({ v }: { v: Verification }) {
     </span>
   )
 }
-
-const SPEAKER: Record<string, { name: string; cls: string }> = {
-  TWR: { name: 'Kule', cls: 'twr' },
-  'KLM-RT': { name: 'KLM 4805 (telsiz)', cls: 'klm' },
-  'KLM-CAPT': { name: 'KLM Kaptan', cls: 'klm' },
-  'KLM-FO': { name: 'KLM F/O', cls: 'klm' },
-  'KLM-FE': { name: 'KLM F/E', cls: 'klm' },
-  'PAA-RT': { name: 'Clipper 1736 (telsiz)', cls: 'pan' },
-  'PAA-CAPT': { name: 'Pan Am Kaptan', cls: 'pan' },
-  'PAA-FO': { name: 'Pan Am F/O', cls: 'pan' },
-  'PAA-FE': { name: 'Pan Am F/E', cls: 'pan' },
-  EVENT: { name: 'Olay', cls: 'evt' },
-}
-
-const CAMS: { id: CameraPreset; label: string }[] = [
-  { id: 'top', label: 'Kuşbakışı' },
-  { id: 'overview', label: 'Genel' },
-  { id: 'tower', label: 'Kule' },
-  { id: 'apron', label: 'Apron' },
-  { id: 'klmFollow', label: 'KLM takip' },
-  { id: 'panamFollow', label: 'Pan Am takip' },
-  { id: 'klmCockpit', label: 'KLM kokpit' },
-  { id: 'panamCockpit', label: 'Pan Am kokpit' },
-]
 
 function TermCard({ term, onClose }: { term: Term; onClose: () => void }) {
   return (
@@ -84,7 +56,7 @@ function Transcript({ story }: { story: AccidentStory }) {
         CVR / ATC transkripti <span className="muted">GMT · tıkla: o ana git</span>
       </div>
       {story.transcript.map((l, i) => {
-        const sp = SPEAKER[l.speaker]
+        const sp = story.speakers[l.speaker] ?? { name: l.speaker, cls: 'evt' }
         return (
           <div
             key={i}
@@ -109,21 +81,8 @@ function Transcript({ story }: { story: AccidentStory }) {
   )
 }
 
-/** 747 ön cam çerçevesi (kaptan koltuğundan) */
-function TenerifeCockpit() {
-  const cam = useStore((s) => s.cameraOverride ?? s.camera)
-  const t = useStore((s) => Math.round(s.simT * 4) / 4)
-  if (cam !== 'klmCockpit' && cam !== 'panamCockpit') return null
-  const s = cam === 'klmCockpit' ? klmState(t) : panamState(t)
-  return (
-    <CockpitFrame
-      data={{ label: cam === 'klmCockpit' ? 'KLM 4805 · B747-206B' : 'Pan Am 1736 · B747-121', ias: s.speedKt, alt: 2073, pitch: s.pitch, roll: s.roll }}
-    />
-  )
-}
-
-function SlowMoBadge() {
-  const on = useStore((s) => s.playing && s.speed === 1 && s.simT > tenerife.impactT - 7 && s.simT < tenerife.impactT + 3)
+function SlowMoBadge({ kit }: { kit: Kit }) {
+  const on = useStore((s) => !!kit.slowMo && s.playing && s.speed === 1 && s.simT > kit.slowMo[0] && s.simT < kit.slowMo[1])
   return on ? <div className="slowmo">AĞIR ÇEKİM ×0,5</div> : null
 }
 
@@ -140,34 +99,8 @@ function useImpactShake(story: AccidentStory) {
   [story])
 }
 
-function Hud() {
-  const simT = useStore((s) => s.simT)
-  const k = klmState(simT)
-  const p = panamState(simT)
-  const gap = Math.max(0, Math.round(Math.hypot(k.x - p.x, k.z - p.z)))
-  return (
-    <div className="hud">
-      <div>
-        <span className="hl">Saat</span>
-        <b>{fmtClock(simT)}Z</b>
-      </div>
-      <div>
-        <span className="hl">Görüş</span>
-        <b>≈ {Math.round(visibility(simT) / 10) * 10} m</b>
-      </div>
-      <div>
-        <span className="hl klm">KLM</span>
-        <b>{k.speedKt > 1 ? `${Math.round(k.speedKt)} kt` : '—'}</b>
-      </div>
-      <div>
-        <span className="hl">Mesafe</span>
-        <b>{simT > 690 - 40 && k.broken ? '—' : `${gap} m`}</b>
-      </div>
-    </div>
-  )
-}
-
-function Timeline({ story }: { story: AccidentStory }) {
+function Timeline({ kit }: { kit: Kit }) {
+  const { story } = kit
   const { simT, playing, speed, setSimT, setPlaying, setSpeed } = useStore()
   const max = story.simEnd
   const marks = story.chapters.filter((c) => c.end > c.start)
@@ -193,17 +126,21 @@ function Timeline({ story }: { story: AccidentStory }) {
           {marks.map((c) => (
             <span key={c.id} style={{ left: `${(c.start / max) * 100}%` }} title={c.title} />
           ))}
-          <span className="impact" style={{ left: `${(story.impactT / max) * 100}%` }} title="Çarpışma 17:06:50" />
+          <span className="impact" style={{ left: `${(story.impactT / max) * 100}%` }} title="Çarpışma" />
         </div>
         <div className="tl-labels">
-          <span>16:56</span>
-          <span>17:00</span>
-          <span>17:04</span>
-          <span className="red">17:06:50</span>
+          {kit.tlLabels.map((l) => {
+            const x = (l.t / max) * 100
+            return (
+              <span key={l.label} className={l.red ? 'red' : ''} style={{ left: `${x}%`, transform: `translateX(${x < 4 ? 0 : x > 96 ? -100 : -50}%)` }}>
+                {l.label}
+              </span>
+            )
+          })}
         </div>
       </div>
       <div className="speeds">
-        {[1, 4, 16].map((s) => (
+        {kit.speeds.map((s) => (
           <button key={s} className={speed === s ? 'on' : ''} onClick={() => setSpeed(s)}>
             {s}×
           </button>
@@ -214,14 +151,16 @@ function Timeline({ story }: { story: AccidentStory }) {
 }
 
 export default function AccidentView({ active = true }: { active?: boolean }) {
-  const story = STORIES[useStore.getState().selectedId ?? 'tenerife'] ?? tenerife
+  const selectedId = useStore((s) => s.selectedId)
+  const kit = KITS[selectedId ?? 'tenerife'] ?? KITS.tenerife
+  const { story, Scene, Hud, Cockpit } = kit
   const { chapter, goChapter, backToGlobe, cameraOverride, setCameraOverride, camera } = useStore()
   const [tab, setTab] = useState<'story' | 'learn' | 'cvr'>('story')
   const [term, setTerm] = useState<Term | null>(null)
   const ch = story.chapters[chapter]
   useImpactShake(story)
   const soundOn = useSoundOn()
-  useAudioDirector(story, active && soundOn)
+  useAudioDirector(kit, active && soundOn)
   const termsById = useMemo(() => Object.fromEntries(story.terms.map((t) => [t.id, t])), [story])
 
   useEffect(() => {
@@ -242,18 +181,21 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
   return (
     <div className="accident-view">
       <div className="scene-wrap">
-        <Scene3D active={active} />
+        <Suspense fallback={<div className="loading">Sahne yükleniyor…</div>}>
+          <Scene key={story.id} active={active} labels={kit.labels} />
+        </Suspense>
+        <LabelLayer key={`l-${story.id}`} labels={kit.labels} />
         <Hud />
-        <TenerifeCockpit />
-        <SlowMoBadge />
+        <Cockpit />
+        <SlowMoBadge kit={kit} />
         <div className="cam-bar">
-          {CAMS.map((c) => (
+          {kit.cams.map((c) => (
             <button key={c.id} className={(cameraOverride ?? camera) === c.id ? 'on' : ''} onClick={() => setCameraOverride(c.id)}>
               {c.label}
             </button>
           ))}
         </div>
-        <div className="schematic-note">Havalimanı yerleşimi şematiktir · çıkış aralıkları yaklaşık</div>
+        <div className="schematic-note">{kit.note}</div>
       </div>
 
       <header className="topbar">
@@ -261,8 +203,8 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
           ← Küre
         </button>
         <div className="tb-title">
-          <b>KLM 4805 · Pan Am 1736</b>
-          <span>Tenerife Los Rodeos · 27 Mart 1977</span>
+          <b>{kit.title}</b>
+          <span>{kit.subtitle}</span>
         </div>
         <SoundButton />
       </header>
@@ -308,6 +250,17 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
                   </div>
                 ))}
               </dl>
+            )}
+            {ch.photo !== undefined && story.photos[ch.photo] && (
+              <figure className="ch-photo">
+                <img src={story.photos[ch.photo].src} alt={story.photos[ch.photo].caption} loading="lazy" />
+                <figcaption>
+                  {story.photos[ch.photo].caption} · {story.photos[ch.photo].author} ·{' '}
+                  <a href={story.photos[ch.photo].url} target="_blank" rel="noreferrer">
+                    {story.photos[ch.photo].license}
+                  </a>
+                </figcaption>
+              </figure>
             )}
             {ch.callout && (
               <div className={`callout ${ch.callout.kind}`}>
@@ -375,7 +328,7 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
         <Transcript story={story} />
       </aside>
 
-      <Timeline story={story} />
+      <Timeline kit={kit} />
     </div>
   )
 }

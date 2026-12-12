@@ -1,4 +1,4 @@
-import { CameraControls, Environment, Html, Lightformer } from '@react-three/drei'
+import { CameraControls, Environment, Lightformer } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Bloom, EffectComposer, N8AO, SMAA, Vignette } from '@react-three/postprocessing'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -10,6 +10,7 @@ import { useStore } from '../store'
 import Airport from './Airport'
 import Boeing747, { KLM_LIVERY, PANAM_LIVERY } from './Boeing747'
 import Environment3D, { cloudTexture } from './Environment3D'
+import { LabelProjector, type Label3D } from './labels'
 import { IMPACT_T, klmState, panamState, visibility, type AcState } from './paths'
 
 export const STATIC: Partial<Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number]; fov?: number }>> = {
@@ -311,7 +312,6 @@ function useForceUpdate() {
 
 function Aircraft({ which }: { which: 'klm' | 'panam' }) {
   const g = useRef<THREE.Group>(null)
-  const label = useRef<HTMLDivElement>(null)
   const liv = which === 'klm' ? KLM_LIVERY : PANAM_LIVERY
   const cam = useStore((s) => s.cameraOverride ?? s.camera)
   const vis = useRef({ lights: false, dmg: 0, torn: false })
@@ -332,13 +332,8 @@ function Aircraft({ which }: { which: 'klm' | 'panam' }) {
       vis.current = { lights: s.landingLights, dmg, torn }
       force()
     }
-    if (label.current) {
-      const el = label.current.querySelector('.spd')
-      if (el) el.textContent = s.speedKt > 1 ? `${Math.round(s.speedKt)} kt` : s.broken ? 'çarpışma' : 'duruyor'
-    }
   })
 
-  const inCockpit = cam === 'klmCockpit' || cam === 'panamCockpit'
   return (
     <group ref={g}>
       <Boeing747
@@ -348,12 +343,6 @@ function Aircraft({ which }: { which: 'klm' | 'panam' }) {
         damage={vis.current.dmg}
         roofTorn={vis.current.torn}
       />
-      <Html position={[0, 28, 0]} center zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
-        <div ref={label} className={`ac-tag ${which} ${inCockpit || cam === 'tower' ? 'hidden' : ''}`}>
-          <b>{which === 'klm' ? 'KLM 4805' : 'Pan Am 1736'}</b>
-          <span className="spd" />
-        </div>
-      </Html>
     </group>
   )
 }
@@ -512,7 +501,7 @@ function Effects() {
   )
 }
 
-export default function Scene3D({ active = true }: { active?: boolean }) {
+export default function Scene3D({ active = true, labels }: { active?: boolean; labels: Label3D[] }) {
   const tex = useMemo(softTexture, [])
   const puff = useMemo(puffTexture, [])
   return (
@@ -549,6 +538,7 @@ export default function Scene3D({ active = true }: { active?: boolean }) {
       <FogBanks tex={puff} />
       <CameraRig />
       <Clock />
+      <LabelProjector labels={labels} />
       <ViewOffset left={452} right={392} minWidth={760} />
       <Effects />
     </Canvas>

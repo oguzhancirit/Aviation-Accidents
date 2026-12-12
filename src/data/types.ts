@@ -4,17 +4,8 @@
  *  'unverified' – kesin kaynak bulunamadı */
 export type Verification = 'report' | 'approx' | 'unverified'
 
-export type Speaker =
-  | 'TWR'
-  | 'KLM-RT'
-  | 'KLM-CAPT'
-  | 'KLM-FO'
-  | 'KLM-FE'
-  | 'PAA-RT'
-  | 'PAA-CAPT'
-  | 'PAA-FO'
-  | 'PAA-FE'
-  | 'EVENT'
+/** Konuşmacı kimliği: 'TWR', 'KLM-CAPT' … ses seçimi son ekten (-CAPT/-FO/-FE/-RT) yapılır */
+export type Speaker = string
 
 export type TranscriptLine = {
   t: number
@@ -40,17 +31,8 @@ export type Term = {
   example?: string
 }
 
-export type CameraPreset =
-  | 'overview'
-  | 'apron'
-  | 'tower'
-  | 'klmFollow'
-  | 'panamFollow'
-  | 'c3'
-  | 'impact'
-  | 'klmCockpit'
-  | 'panamCockpit'
-  | 'top'
+/** Kamera kipi kimliği; her kazanın kiti kendi kiplerini tanımlar */
+export type CameraPreset = string
 
 export type Chapter = {
   id: string
@@ -63,6 +45,8 @@ export type Chapter = {
   terms: string[]
   facts?: { label: string; value: string; v: Verification }[]
   callout?: { kind: 'crm' | 'warning' | 'quote'; title: string; text: string }
+  /** story.photos içindeki fotoğraf sırası; bölümde gösterilir */
+  photo?: number
 }
 
 export type CheeseLayer = {
@@ -106,6 +90,10 @@ export type Photo = {
 
 export type AccidentStory = {
   id: string
+  /** transkriptteki konuşmacı kimlikleri → görünen ad ve renk sınıfı */
+  speakers: Record<string, { name: string; cls: string }>
+  /** Swiss Cheese sekmesinin giriş cümlesi */
+  cheeseLead: string
   chapters: Chapter[]
   transcript: TranscriptLine[]
   terms: Term[]

@@ -8,7 +8,7 @@ import type { Speaker, TranscriptLine } from '../data/types'
 
 type VoicePref = { langs: string[]; pitch: number; rate: number }
 
-const VOICES: Record<Speaker, VoicePref> = {
+const VOICES: Record<string, VoicePref> = {
   TWR: { langs: ['es-ES', 'es-MX', 'es', 'en-GB'], pitch: 0.95, rate: 0.98 },
   'KLM-RT': { langs: ['nl-NL', 'nl', 'en-GB'], pitch: 1.0, rate: 1.08 },
   'KLM-CAPT': { langs: ['nl-NL', 'nl', 'en-GB'], pitch: 0.85, rate: 1.05 },
@@ -204,6 +204,67 @@ class AudioEngine {
     sub.stop(t + 2.6)
   }
 
+  /** konuşmacı kimliğinden ses tercihi: önce tam eşleşme, sonra son ek (-CAPT, -FO, -FE, -RT), yoksa kontrolör */
+  private prefFor(sp: Speaker): VoicePref {
+    if (VOICES[sp]) return VOICES[sp]
+    if (sp.endsWith('-CAPT')) return { langs: ['en-US'], pitch: 0.82, rate: 1.05 }
+    if (sp.endsWith('-FO')) return { langs: ['en-US'], pitch: 1.08, rate: 1.12 }
+    if (sp.endsWith('-FE')) return { langs: ['en-US'], pitch: 0.95, rate: 1.05 }
+    if (sp.endsWith('-RT')) return { langs: ['en-US'], pitch: 1.0, rate: 1.08 }
+    return { langs: ['en-US'], pitch: 0.92, rate: 1.05 }
+  }
+
+  /** irtifa uyarısı "C-chord" gongu (L-1011 tipi; temsili) */
+  chime() {
+    if (!this.ctx || !this.enabled) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    for (const [f, d] of [
+      [523.25, 0],
+      [659.25, 0],
+      [783.99, 0],
+    ]) {
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = f
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0, t + d)
+      g.gain.linearRampToValueAtTime(0.09, t + d + 0.02)
+      g.gain.exponentialRampToValueAtTime(0.001, t + d + 1.6)
+      o.connect(g).connect(this.master!)
+      o.start(t + d)
+      o.stop(t + d + 1.7)
+    }
+  }
+
+  /** stick shaker: kumanda kolonunu sarsan motorun takırtısı */
+  shaker(sec = 3) {
+    if (!this.ctx || !this.enabled) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const o = ctx.createOscillator()
+    o.type = 'sawtooth'
+    o.frequency.value = 28
+    const lfo = ctx.createOscillator()
+    lfo.frequency.value = 14
+    const lg = ctx.createGain()
+    lg.gain.value = 0.5
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0, t)
+    g.gain.linearRampToValueAtTime(0.22, t + 0.05)
+    g.gain.setValueAtTime(0.22, t + sec - 0.1)
+    g.gain.linearRampToValueAtTime(0, t + sec)
+    lfo.connect(lg).connect(g.gain)
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 400
+    o.connect(lp).connect(g).connect(this.master!)
+    o.start(t)
+    lfo.start(t)
+    o.stop(t + sec)
+    lfo.stop(t + sec)
+  }
+
   private pickVoice(langs: string[]) {
     for (const l of langs) {
       const v = this.voices.find((x) => x.lang.replace('_', '-').toLowerCase().startsWith(l.toLowerCase()))
@@ -214,7 +275,7 @@ class AudioEngine {
 
   speak(line: TranscriptLine) {
     if (!this.enabled || !('speechSynthesis' in window) || line.channel === 'event') return
-    const pref = VOICES[line.speaker]
+    const pref = this.prefFor(line.speaker)
     const u = new SpeechSynthesisUtterance(line.text.replace(/—|…/g, ', '))
     const v = this.pickVoice(pref.langs)
     if (v) {

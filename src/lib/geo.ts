@@ -31,8 +31,9 @@ function slerp(a: THREE.Vector3, b: THREE.Vector3, ang: number, t: number) {
   return a.clone().multiplyScalar(Math.sin((1 - t) * ang) / s).add(b.clone().multiplyScalar(Math.sin(t * ang) / s))
 }
 
-export function fmtClock(simT: number) {
-  const total = 16 * 3600 + 56 * 60 + Math.max(0, Math.floor(simT))
+/** sim saniyesi → "h:mm:ss"; t0 = sim 0'ın günün saniyesi cinsinden karşılığı */
+export function fmtClock(simT: number, t0 = 16 * 3600 + 56 * 60) {
+  const total = (t0 + Math.max(0, Math.floor(simT))) % 86400
   const h = Math.floor(total / 3600)
   const m = Math.floor((total % 3600) / 60)
   const s = total % 60
