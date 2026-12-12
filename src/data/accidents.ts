@@ -1,0 +1,156 @@
+export type LatLon = { lat: number; lon: number }
+
+export type Airport = LatLon & { code: string; name: string }
+
+export const AIRPORTS = {
+  AMS: { code: 'AMS', name: 'Amsterdam Schiphol', lat: 52.31, lon: 4.76 },
+  LAX: { code: 'LAX', name: 'Los Angeles', lat: 33.94, lon: -118.41 },
+  JFK: { code: 'JFK', name: 'New York JFK', lat: 40.64, lon: -73.78 },
+  LPA: { code: 'LPA', name: 'Gran Canaria (Las Palmas)', lat: 27.93, lon: -15.39 },
+  TFN: { code: 'TFN', name: 'Tenerife Los Rodeos', lat: 28.48, lon: -16.34 },
+  MIA: { code: 'MIA', name: 'Miami', lat: 25.79, lon: -80.29 },
+  PDX: { code: 'PDX', name: 'Portland', lat: 45.59, lon: -122.6 },
+  DCA: { code: 'DCA', name: 'Washington National', lat: 38.85, lon: -77.04 },
+} satisfies Record<string, Airport>
+
+export type FlightLeg = {
+  from: Airport
+  to: Airport
+  /** planned but never flown (e.g. original destination) */
+  planned?: boolean
+}
+
+export type Flight = {
+  callsign: string
+  number: string
+  airline: string
+  aircraft: string
+  registration: string
+  color: string
+  legs: FlightLeg[]
+}
+
+export type Accident = {
+  id: string
+  year: number
+  date: string
+  title: string
+  place: string
+  site: LatLon
+  fatalities: number
+  flights: Flight[]
+  tagline: string
+  crmTopics: string[]
+  locked: boolean
+}
+
+export const ACCIDENTS: Accident[] = [
+  {
+    id: 'eastern-401',
+    year: 1972,
+    date: '29 Aralık 1972',
+    title: 'Eastern Air Lines 401',
+    place: 'Florida Everglades, ABD',
+    site: { lat: 25.86, lon: -80.6 },
+    fatalities: 101,
+    flights: [
+      {
+        callsign: 'Eastern 401',
+        number: 'EA401',
+        airline: 'Eastern Air Lines',
+        aircraft: 'Lockheed L-1011 TriStar',
+        registration: 'N310EA',
+        color: '#7fb2ff',
+        legs: [{ from: AIRPORTS.JFK, to: AIRPORTS.MIA }],
+      },
+    ],
+    tagline: 'Bir gösterge lambasına odaklanan ekip, alçalmayı fark etmedi.',
+    crmTopics: ['Görev paylaşımı', 'İzleme (monitoring)', 'Dikkat sabitlenmesi'],
+    locked: true,
+  },
+  {
+    id: 'tenerife',
+    year: 1977,
+    date: '27 Mart 1977',
+    title: 'Tenerife — Los Rodeos',
+    place: 'Tenerife, Kanarya Adaları, İspanya',
+    site: { lat: 28.48, lon: -16.34 },
+    fatalities: 583,
+    flights: [
+      {
+        callsign: 'KLM 4805',
+        number: 'KL4805',
+        airline: 'KLM Royal Dutch Airlines',
+        aircraft: 'Boeing 747-206B',
+        registration: 'PH-BUF "Rijn"',
+        color: '#4fb3ff',
+        legs: [
+          { from: AIRPORTS.AMS, to: AIRPORTS.LPA, planned: true },
+          { from: AIRPORTS.AMS, to: AIRPORTS.TFN },
+        ],
+      },
+      {
+        callsign: 'Clipper 1736',
+        number: 'PA1736',
+        airline: 'Pan American World Airways',
+        aircraft: 'Boeing 747-121',
+        registration: 'N736PA "Clipper Victor"',
+        color: '#ffd166',
+        legs: [
+          { from: AIRPORTS.LAX, to: AIRPORTS.JFK },
+          { from: AIRPORTS.JFK, to: AIRPORTS.LPA, planned: true },
+          { from: AIRPORTS.JFK, to: AIRPORTS.TFN },
+        ],
+      },
+    ],
+    tagline: 'Havacılık tarihinin en ölümcül kazası. CRM eğitiminin doğuşunu hızlandıran olay.',
+    crmTopics: ['Otorite gradyanı', 'Standart frazeoloji', 'Durumsal farkındalık', 'Zaman baskısı'],
+    locked: false,
+  },
+  {
+    id: 'united-173',
+    year: 1978,
+    date: '28 Aralık 1978',
+    title: 'United Airlines 173',
+    place: 'Portland, Oregon, ABD',
+    site: { lat: 45.5, lon: -122.5 },
+    fatalities: 10,
+    flights: [
+      {
+        callsign: 'United 173',
+        number: 'UA173',
+        airline: 'United Airlines',
+        aircraft: 'McDonnell Douglas DC-8-61',
+        registration: 'N8082U',
+        color: '#9be7a8',
+        legs: [{ from: AIRPORTS.JFK, to: AIRPORTS.PDX }],
+      },
+    ],
+    tagline: 'İniş takımı sorununa odaklanan kaptan yakıtın bittiğini duymadı.',
+    crmTopics: ['Assertiveness', 'Yakıt yönetimi', 'Kaptan liderliği'],
+    locked: true,
+  },
+  {
+    id: 'air-florida-90',
+    year: 1982,
+    date: '13 Ocak 1982',
+    title: 'Air Florida 90',
+    place: 'Washington D.C., ABD',
+    site: { lat: 38.87, lon: -77.04 },
+    fatalities: 78,
+    flights: [
+      {
+        callsign: 'Palm 90',
+        number: 'QH90',
+        airline: 'Air Florida',
+        aircraft: 'Boeing 737-222',
+        registration: 'N62AF',
+        color: '#ff9b9b',
+        legs: [{ from: AIRPORTS.DCA, to: AIRPORTS.MIA, planned: true }],
+      },
+    ],
+    tagline: 'Yardımcı pilotun dört uyarısı yumuşak kaldı; buzlanma göz ardı edildi.',
+    crmTopics: ['Assertiveness', 'Buzlanma', 'Checklist disiplini'],
+    locked: true,
+  },
+]
