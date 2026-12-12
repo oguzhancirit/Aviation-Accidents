@@ -6,6 +6,7 @@ import { SoundButton, useAudioDirector, useSoundOn } from './AudioDirector'
 import { KITS } from './kits'
 import type { Kit } from './kits/types'
 import { LabelLayer } from './labels'
+import { NoWebGL, SceneBoundary } from '../lib/SafeCanvas'
 
 export function VBadge({ v }: { v: Verification }) {
   if (v === 'report') return null
@@ -181,9 +182,11 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
   return (
     <div className="accident-view">
       <div className="scene-wrap">
-        <Suspense fallback={<div className="loading">Sahne yükleniyor…</div>}>
-          <Scene key={story.id} active={active} labels={kit.labels} />
-        </Suspense>
+        <SceneBoundary key={`b-${story.id}`} fallback={<NoWebGL what="3D kaza sahnesi" />}>
+          <Suspense fallback={<div className="loading">Sahne yükleniyor…</div>}>
+            <Scene key={story.id} active={active} labels={kit.labels} />
+          </Suspense>
+        </SceneBoundary>
         <LabelLayer key={`l-${story.id}`} labels={kit.labels} />
         <Hud />
         <Cockpit />

@@ -1,4 +1,5 @@
 import { OrbitControls, Stars } from '@react-three/drei'
+import { NoWebGL, SceneBoundary } from '../lib/SafeCanvas'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -51,6 +52,7 @@ export default function GlobeView({ active = true }: { active?: boolean }) {
 
   return (
     <div className="globe-view">
+      <SceneBoundary fallback={<NoWebGL what="3D dünya küresi" />}>
       <Canvas frameloop={active ? 'always' : 'never'} camera={{ position: [0.5, 1.2, 3.2], fov: 40, near: 0.01, far: 100 }} dpr={[1, 2]} gl={{ antialias: true }}>
         <color attach="background" args={['#050914']} />
         <Stars radius={60} depth={30} count={4000} factor={2.2} saturation={0} fade speed={0.3} />
@@ -77,6 +79,7 @@ export default function GlobeView({ active = true }: { active?: boolean }) {
         <FlyTo target={target} controls={controls} />
         <ViewOffset left={412} right={0} minWidth={760} />
       </Canvas>
+      </SceneBoundary>
 
       <div className="hint-pill">sürükle: döndür · tekerlek: yakınlaştır · uçağa tıkla: kazayı incele</div>
 
