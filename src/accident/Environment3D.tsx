@@ -438,8 +438,6 @@ function Sky() {
     [],
   )
   useFrame(({ camera, scene }) => {
-    const vis = visibility(useStore.getState().simT)
-    const dens = THREE.MathUtils.clamp((1800 - vis) / 1300, 0, 1)
     const low = 1 - THREE.MathUtils.smoothstep(camera.position.y, 60, 420)
     uniforms.uFog.value = THREE.MathUtils.lerp(uniforms.uFog.value, low, 0.08)
     if (scene.fog) uniforms.uFogColor.value.copy((scene.fog as THREE.Fog).color)
