@@ -1,4 +1,4 @@
-import { forwardRef, useMemo } from 'react'
+import { forwardRef, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { ThreeElements } from '@react-three/fiber'
 
@@ -184,14 +184,23 @@ function wingShape(rootLE: number, rootTE: number, tipLE: number, tipTE: number,
   return s
 }
 
-type Props = ThreeElements['group'] & { livery: Livery; landingLights?: boolean; beams?: boolean }
+type Props = ThreeElements['group'] & { livery: Livery; landingLights?: boolean; beams?: boolean; damage?: number; roofTorn?: boolean }
 
-const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, landingLights, beams = true, ...rest }, ref) {
+const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, landingLights, beams = true, damage = 0, roofTorn = false, ...rest }, ref) {
   const geo = useMemo(() => {
     const prof: THREE.Vector2[] = []
     for (let h = -35; h <= 35.001; h += 0.5) prof.push(new THREE.Vector2(radiusAt(h), h))
     const fuselage = new THREE.LatheGeometry(prof, 48)
-    const wing = new THREE.ExtrudeGeometry(wingShape(7, -9.5, -13.5, -17.5, 29.8), { depth: 0.55, bevelEnabled: false })
+    const half = new THREE.Shape()
+    half.moveTo(8, 0)
+    half.lineTo(6.5, 3.2)
+    half.lineTo(-13.6, 29.8)
+    half.lineTo(-17.3, 29.8)
+    half.lineTo(-12.2, 12)
+    half.lineTo(-9.8, 3.2)
+    half.lineTo(-10, 0)
+    half.closePath()
+    const wing = new THREE.ExtrudeGeometry(half, { depth: 0.6, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.2, bevelSegments: 2 })
     const hstab = new THREE.ExtrudeGeometry(wingShape(-25.5, -33.5, -33.2, -36, 11, 1.2), { depth: 0.35, bevelEnabled: false })
     const fin = new THREE.Shape()
     fin.moveTo(-23.5, 0)
@@ -209,6 +218,8 @@ const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, la
     const wing = new THREE.MeshStandardMaterial({ color: '#c3c9d0', roughness: 0.5, metalness: 0.35 })
     const tail = new THREE.MeshStandardMaterial({ color: livery.tail, roughness: 0.45, metalness: 0.1 })
     const engine = new THREE.MeshStandardMaterial({ color: '#d5d9de', roughness: 0.35, metalness: 0.45 })
+    const belly = new THREE.MeshStandardMaterial({ color: livery.belly, roughness: 0.4, metalness: 0.4 })
+    const torn = new THREE.MeshStandardMaterial({ color: '#191716', roughness: 1, flatShading: true })
     const dark = new THREE.MeshStandardMaterial({ color: '#15191f', roughness: 0.6 })
     const glass = new THREE.MeshStandardMaterial({ color: '#0a0f16', roughness: 0.1, metalness: 0.6 })
     const titleTex = textTexture([
@@ -228,8 +239,20 @@ const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, la
       depthWrite: false,
       side: THREE.DoubleSide,
     })
-    return { body, hump, wing, tail, engine, dark, glass, title, name, tailLogo, light, beam }
+    return { body, hump, wing, tail, engine, dark, glass, title, name, tailLogo, light, beam, belly, torn }
   }, [livery])
+
+  // yanık/hasar: malzemeleri karart
+  useEffect(() => {
+    const k = 1 - 0.78 * damage
+    for (const m of [mats.body, mats.hump, mats.wing, mats.tail, mats.engine, mats.belly]) m.color.setScalar(1).multiplyScalar(k)
+    mats.hump.color.set(livery.top).multiplyScalar(k)
+    mats.wing.color.set('#c3c9d0').multiplyScalar(k)
+    mats.tail.color.set(livery.tail).multiplyScalar(k)
+    mats.engine.color.set('#d5d9de').multiplyScalar(k)
+    mats.belly.color.set(livery.belly).multiplyScalar(k)
+    for (const m of [mats.title, mats.name, mats.tailLogo]) m.opacity = 1 - damage * 0.85
+  }, [damage, mats, livery])
 
   const titleY = CENTER_Y + R * 0.62
   const titleZ = R * Math.cos(Math.asin(0.62)) + 0.06
@@ -239,9 +262,31 @@ const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, la
       {/* gövde */}
       <mesh geometry={geo.fuselage} material={mats.body} position={[0, CENTER_Y, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow />
       {/* üst kat (hump) */}
-      <mesh material={mats.hump} position={[19.5, CENTER_Y + 1.9, 0]} scale={[12.5, 2.6, 2.35]} castShadow>
+      <mesh material={mats.hump} position={[19.5, CENTER_Y + 1.9, 0]} scale={[12.5, 2.6, 2.35]} castShadow visible={!roofTorn}>
         <sphereGeometry args={[1, 40, 24]} />
       </mesh>
+      {roofTorn && (
+        <group>
+          {/* KLM'nin kopardığı üst gövde: açık kalan, yanmış iç yapı */}
+          <mesh material={mats.torn} position={[12, CENTER_Y + 2.3, 0]} scale={[22, 1.4, 3.0]}>
+            <icosahedronGeometry args={[1, 2]} />
+          </mesh>
+          {Array.from({ length: 9 }, (_, i) => (
+            <mesh key={i} material={mats.torn} position={[2 + i * 2.6, CENTER_Y + 3 + (i % 3) * 0.5, (i % 2 ? 1 : -1) * 2.4]} rotation={[0.4 * i, 0.7 * i, 0.2]} scale={[1.6, 0.8, 0.12]}>
+              <boxGeometry />
+            </mesh>
+          ))}
+        </group>
+      )}
+      {/* üst kat pencereleri (her yanda 3) */}
+      {!roofTorn &&
+        [1, -1].flatMap((s) =>
+          [15.6, 17.0, 18.4].map((x) => (
+            <mesh key={`${s}${x}`} material={mats.glass} position={[x, CENTER_Y + 2.55, s * 2.18]}>
+              <boxGeometry args={[0.5, 0.4, 0.1]} />
+            </mesh>
+          )),
+        )}
       {/* kokpit camları */}
       {[-1, 1].map((s) => (
         <mesh key={s} material={mats.glass} position={[30.3, CENTER_Y + 2.75, s * 0.9]} rotation={[0, s * 0.5, 0]}>
@@ -262,8 +307,22 @@ const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, la
           </mesh>
         </group>
       ))}
-      {/* kanat */}
-      <mesh geometry={geo.wing} material={mats.wing} position={[0, CENTER_Y - 1.9, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow />
+      {/* kanat: iki yarım, ≈7° dihedral */}
+      {[1, -1].map((s) => (
+        <group key={s} position={[0, CENTER_Y - 2.1, 0]} rotation={[s * 0.12, 0, 0]} scale={[1, 1, s === 1 ? 1 : -1]}>
+          <mesh geometry={geo.wing} material={mats.wing} rotation={[-Math.PI / 2, 0, 0]} castShadow receiveShadow />
+          {/* flap ray kaportaları */}
+          {[7.5, 13, 18.5, 23.5].map((z) => (
+            <mesh key={z} material={mats.wing} position={[-9.8 - 6.2 * ((z - 3) / 26.8) - 1.2, -0.35, -z]} scale={[3.6, 0.55, 0.55]} castShadow>
+              <sphereGeometry args={[1, 12, 8]} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* kanat-gövde birleşim kaportası */}
+      <mesh material={mats.belly} position={[-1, CENTER_Y - 2.4, 0]} scale={[13, 1.6, 3.4]} castShadow>
+        <sphereGeometry args={[1, 24, 12]} />
+      </mesh>
       {/* yatay stabilize */}
       <mesh geometry={geo.hstab} material={mats.wing} position={[0, CENTER_Y + 0.9, 0]} rotation={[-Math.PI / 2, 0, 0]} castShadow />
       {/* dikey kuyruk */}
@@ -278,8 +337,20 @@ const Boeing747 = forwardRef<THREE.Group, Props>(function Boeing747({ livery, la
             <mesh material={mats.engine} rotation={[0, 0, -Math.PI / 2]} castShadow>
               <cylinderGeometry args={[1.25, 1.1, 6.6, 28]} />
             </mesh>
-            <mesh material={mats.dark} position={[3.31, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
-              <circleGeometry args={[1.05, 28]} />
+            <mesh material={mats.dark} position={[3.0, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <circleGeometry args={[1.08, 28]} />
+            </mesh>
+            {/* giriş dudağı */}
+            <mesh material={mats.engine} position={[3.3, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+              <torusGeometry args={[1.18, 0.14, 10, 32]} />
+            </mesh>
+            {/* fan göbeği */}
+            <mesh material={mats.engine} position={[3.0, 0, 0]} rotation={[0, 0, -Math.PI / 2]}>
+              <coneGeometry args={[0.35, 0.7, 16]} />
+            </mesh>
+            {/* egzoz konisi */}
+            <mesh material={mats.dark} position={[-3.9, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <coneGeometry args={[0.75, 1.8, 18]} />
             </mesh>
             <mesh material={mats.wing} position={[-0.5, 1.4, 0]}>
               <boxGeometry args={[5, 1.4, 0.4]} />

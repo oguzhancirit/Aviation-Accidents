@@ -40,7 +40,7 @@ function PlaneMesh({ color }: { color: string }) {
   )
 }
 
-function FlyingPlane({ pts, flight, onOpen, locked }: { pts: THREE.Vector3[]; flight: Flight; onOpen: () => void; locked: boolean }) {
+function FlyingPlane({ pts, flight, onOpen, locked, show }: { pts: THREE.Vector3[]; flight: Flight; onOpen: () => void; locked: boolean; show: boolean }) {
   const g = useRef<THREE.Group>(null)
   const [hover, setHover] = useState(false)
   const curve = useMemo(() => new THREE.CatmullRomCurve3(pts), [pts])
@@ -65,11 +65,14 @@ function FlyingPlane({ pts, flight, onOpen, locked }: { pts: THREE.Vector3[]; fl
   return (
     <group
       ref={g}
+      visible={show}
       onClick={(e) => {
+        if (!show) return
         e.stopPropagation()
         if (!locked) onOpen()
       }}
       onPointerOver={(e) => {
+        if (!show) return
         e.stopPropagation()
         setHover(true)
         document.body.style.cursor = locked ? 'not-allowed' : 'pointer'
@@ -83,7 +86,7 @@ function FlyingPlane({ pts, flight, onOpen, locked }: { pts: THREE.Vector3[]; fl
       <mesh visible={false}>
         <sphereGeometry args={[0.07, 8, 8]} />
       </mesh>
-      <FacingHtml anchor={anchor} center position={[0, 0.045, 0]} zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
+      <FacingHtml anchor={anchor} hide={!show} center position={[0, 0.045, 0]} zIndexRange={[8, 0]} style={{ pointerEvents: 'none' }}>
         <div className={`plane-tag ${hover ? 'on' : ''}`} style={{ borderColor: flight.color }}>
           <b>{flight.number}</b>
           {hover && !locked && <span> · incelemek için tıkla</span>}
@@ -93,15 +96,15 @@ function FlyingPlane({ pts, flight, onOpen, locked }: { pts: THREE.Vector3[]; fl
   )
 }
 
-function AirportPin({ ap, dim }: { ap: Airport; dim?: boolean }) {
+function AirportPin({ ap, dim, show }: { ap: Airport; dim?: boolean; show: boolean }) {
   const p = latLonToVec3(ap.lat, ap.lon, 1.002)
   return (
-    <group position={p}>
+    <group position={p} visible={show}>
       <mesh>
         <sphereGeometry args={[0.006, 12, 12]} />
         <meshBasicMaterial color={dim ? '#8aa0b8' : '#e8f2ff'} />
       </mesh>
-      <FacingHtml anchor={p} center position={p.clone().normalize().multiplyScalar(0.02)} zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
+      <FacingHtml anchor={p} hide={!show} center position={p.clone().normalize().multiplyScalar(0.02)} zIndexRange={[6, 0]} style={{ pointerEvents: 'none' }}>
         <div className={`ap-tag ${dim ? 'dim' : ''}`}>{ap.code}</div>
       </FacingHtml>
     </group>
@@ -143,7 +146,7 @@ export function SiteMarker({ acc, active }: { acc: Accident; active: boolean }) 
   )
 }
 
-export default function Routes({ acc }: { acc: Accident }) {
+export default function Routes({ acc, show }: { acc: Accident; show: boolean }) {
   const open = useStore((s) => s.openAccident)
   const airports = useMemo(() => {
     const m = new Map<string, { ap: Airport; planned: boolean }>()
@@ -160,14 +163,14 @@ export default function Routes({ acc }: { acc: Accident }) {
   return (
     <group>
       {airports.map(({ ap, planned }) => (
-        <AirportPin key={ap.code} ap={ap} dim={planned} />
+        <AirportPin key={ap.code} ap={ap} dim={planned} show={show} />
       ))}
       {acc.flights.map((f) =>
         f.legs.map((l, i) => {
           const pts = arcPoints(l.from, l.to)
           const isLast = !l.planned && i === f.legs.length - 1
           return (
-            <group key={f.number + i}>
+            <group key={f.number + i} visible={show}>
               <Line
                 points={pts}
                 color={f.color}
@@ -178,7 +181,7 @@ export default function Routes({ acc }: { acc: Accident }) {
                 transparent
                 opacity={l.planned ? 0.55 : 0.95}
               />
-              {isLast && <FlyingPlane pts={pts} flight={f} locked={acc.locked} onOpen={() => open(acc.id)} />}
+              {isLast && <FlyingPlane pts={pts} flight={f} locked={acc.locked} show={show} onOpen={() => open(acc.id)} />}
             </group>
           )
         }),

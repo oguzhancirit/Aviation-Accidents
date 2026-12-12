@@ -40,6 +40,9 @@ export type Accident = {
   fatalities: number
   flights: Flight[]
   tagline: string
+  /** küre üzerindeki "kaza kartı": akılda kalıcı kısa bilgiler */
+  hook?: string
+  keyFacts?: { big: string; label: string }[]
   crmTopics: string[]
   locked: boolean
 }
@@ -104,6 +107,15 @@ export const ACCIDENTS: Accident[] = [
       },
     ],
     tagline: 'Havacılık tarihinin en ölümcül kazası. CRM eğitiminin doğuşunu hızlandıran olay.',
+    hook: 'Kalkış müsaadesi hiç verilmedi. KLM yine de kalkışa başladı; Pan Am ise sisin içinde, aynı pistteydi.',
+    keyFacts: [
+      { big: '583', label: 'can kaybı · havacılık tarihinin en ölümcül kazası' },
+      { big: '0', label: 'kalkış müsaadesi: "cleared for take-off" hiç söylenmedi' },
+      { big: '"OK"', label: 'kokpitte net duyulan son kule kelimesi' },
+      { big: '2', label: 'yayın aynı anda: uyarı ıslığa (heterodyne) dönüştü' },
+      { big: '3 sn', label: 'mühendisin "Pan Am çıkmadı mı?" sorusu ile kaptanın "Jawel!" yanıtı' },
+      { big: '≈ 300 m', label: 'görüş: iki uçak birbirini son saniyelere kadar göremedi' },
+    ],
     crmTopics: ['Otorite gradyanı', 'Standart frazeoloji', 'Durumsal farkındalık', 'Zaman baskısı'],
     locked: false,
   },

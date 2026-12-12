@@ -6,6 +6,8 @@ import { useStore } from '../store'
 import { klmState, panamState, visibility } from './paths'
 import Scene3D from './Scene3D'
 import Learn from './Learn'
+import CockpitFrame from './CockpitFrame'
+import { SoundButton, useAudioDirector, useSoundOn } from './AudioDirector'
 
 const STORIES: Record<string, AccidentStory> = { tenerife }
 
@@ -35,6 +37,7 @@ const CAMS: { id: CameraPreset; label: string }[] = [
   { id: 'top', label: 'Kuşbakışı' },
   { id: 'overview', label: 'Genel' },
   { id: 'tower', label: 'Kule' },
+  { id: 'apron', label: 'Apron' },
   { id: 'klmFollow', label: 'KLM takip' },
   { id: 'panamFollow', label: 'Pan Am takip' },
   { id: 'klmCockpit', label: 'KLM kokpit' },
@@ -104,6 +107,37 @@ function Transcript({ story }: { story: AccidentStory }) {
       })}
     </div>
   )
+}
+
+/** 747 ön cam çerçevesi (kaptan koltuğundan) */
+function TenerifeCockpit() {
+  const cam = useStore((s) => s.cameraOverride ?? s.camera)
+  const t = useStore((s) => Math.round(s.simT * 4) / 4)
+  if (cam !== 'klmCockpit' && cam !== 'panamCockpit') return null
+  const s = cam === 'klmCockpit' ? klmState(t) : panamState(t)
+  return (
+    <CockpitFrame
+      data={{ label: cam === 'klmCockpit' ? 'KLM 4805 · B747-206B' : 'Pan Am 1736 · B747-121', ias: s.speedKt, alt: 2073, pitch: s.pitch, roll: s.roll }}
+    />
+  )
+}
+
+function SlowMoBadge() {
+  const on = useStore((s) => s.playing && s.speed === 1 && s.simT > tenerife.impactT - 7 && s.simT < tenerife.impactT + 3)
+  return on ? <div className="slowmo">AĞIR ÇEKİM ×0,5</div> : null
+}
+
+function useImpactShake(story: AccidentStory) {
+  useEffect(() =>
+    useStore.subscribe((s, p) => {
+      if (s.playing && p.simT < story.impactT && s.simT >= story.impactT) {
+        const el = document.querySelector('.accident-view .scene-wrap')
+        el?.classList.remove('shake')
+        void (el as HTMLElement | null)?.offsetWidth
+        el?.classList.add('shake')
+      }
+    }),
+  [story])
 }
 
 function Hud() {
@@ -179,18 +213,23 @@ function Timeline({ story }: { story: AccidentStory }) {
   )
 }
 
-export default function AccidentView() {
+export default function AccidentView({ active = true }: { active?: boolean }) {
   const story = STORIES[useStore.getState().selectedId ?? 'tenerife'] ?? tenerife
   const { chapter, goChapter, backToGlobe, cameraOverride, setCameraOverride, camera } = useStore()
   const [tab, setTab] = useState<'story' | 'learn' | 'cvr'>('story')
   const [term, setTerm] = useState<Term | null>(null)
   const ch = story.chapters[chapter]
+  useImpactShake(story)
+  const soundOn = useSoundOn()
+  useAudioDirector(story, active && soundOn)
   const termsById = useMemo(() => Object.fromEntries(story.terms.map((t) => [t.id, t])), [story])
 
   useEffect(() => {
+    if (!active) return
     const c = story.chapters[0]
     goChapter(0, c.start, c.end, c.camera)
-  }, [story, goChapter])
+    setTab('story')
+  }, [story, goChapter, active])
 
   const go = (i: number) => {
     const c = story.chapters[i]
@@ -203,8 +242,10 @@ export default function AccidentView() {
   return (
     <div className="accident-view">
       <div className="scene-wrap">
-        <Scene3D />
+        <Scene3D active={active} />
         <Hud />
+        <TenerifeCockpit />
+        <SlowMoBadge />
         <div className="cam-bar">
           {CAMS.map((c) => (
             <button key={c.id} className={(cameraOverride ?? camera) === c.id ? 'on' : ''} onClick={() => setCameraOverride(c.id)}>
@@ -223,6 +264,7 @@ export default function AccidentView() {
           <b>KLM 4805 · Pan Am 1736</b>
           <span>Tenerife Los Rodeos · 27 Mart 1977</span>
         </div>
+        <SoundButton />
       </header>
 
       <aside className="panel story-panel">

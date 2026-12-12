@@ -35,7 +35,7 @@ function FlyTo({ target, controls }: { target: THREE.Vector3 | null; controls: R
   return null
 }
 
-export default function GlobeView() {
+export default function GlobeView({ active = true }: { active?: boolean }) {
   const { year, selectedId, setYear, select, openAccident } = useStore()
   const controls = useRef<OrbitImpl>(null)
   const years = useMemo(() => [...new Set(ACCIDENTS.map((a) => a.year))].sort(), [])
@@ -51,7 +51,7 @@ export default function GlobeView() {
 
   return (
     <div className="globe-view">
-      <Canvas camera={{ position: [0.5, 1.2, 3.2], fov: 40, near: 0.01, far: 100 }} dpr={[1, 2]} gl={{ antialias: true }}>
+      <Canvas frameloop={active ? 'always' : 'never'} camera={{ position: [0.5, 1.2, 3.2], fov: 40, near: 0.01, far: 100 }} dpr={[1, 2]} gl={{ antialias: true }}>
         <color attach="background" args={['#050914']} />
         <Stars radius={60} depth={30} count={4000} factor={2.2} saturation={0} fade speed={0.3} />
         <Suspense fallback={null}>
@@ -60,7 +60,9 @@ export default function GlobeView() {
         {ACCIDENTS.map((a) => (
           <SiteMarker key={a.id} acc={a} active={a.id === selectedId} />
         ))}
-        {selected && <Routes acc={selected} />}
+        {ACCIDENTS.map((a) => (
+          <Routes key={a.id} acc={a} show={a.id === selectedId} />
+        ))}
         <OrbitControls
           ref={controls}
           enablePan={false}
@@ -77,6 +79,29 @@ export default function GlobeView() {
       </Canvas>
 
       <div className="hint-pill">sürükle: döndür · tekerlek: yakınlaştır · uçağa tıkla: kazayı incele</div>
+
+      {selected?.keyFacts && (
+        <aside className="fact-card" key={selected.id}>
+          <div className="fc-kicker">
+            {selected.date} · {selected.place}
+          </div>
+          <div className="fc-title">{selected.flights.map((f) => f.number).join(' × ')}</div>
+          <p className="fc-hook">{selected.hook}</p>
+          <div className="fc-grid">
+            {selected.keyFacts.map((k) => (
+              <div key={k.big + k.label} className="fc-item">
+                <b>{k.big}</b>
+                <span>{k.label}</span>
+              </div>
+            ))}
+          </div>
+          {!selected.locked && (
+            <button className="primary" onClick={() => openAccident(selected.id)}>
+              Sahne sahne incele →
+            </button>
+          )}
+        </aside>
+      )}
 
       <aside className="panel globe-panel">
         <header className="brand">
