@@ -51,6 +51,7 @@ async function pickVoices() {
       console.error("Anahtar geçersiz. ELEVENLABS_API_KEY secret'ına anahtarın kimliğini değil, oluşturulurken bir kez gösterilen 'sk_' ile başlayan anahtarın kendisini koy.")
       process.exit(1)
     }
+    if (/library voices|voice_not_found/i.test(body)) throw new VoiceError(body.slice(0, 200))
     if (/missing_permissions/i.test(body)) {
       // anahtarda ses listesini okuma izni yok: ElevenLabs'in herkese açık hazır (premade) seslerini kullan
       console.log('Anahtarın ses listesi izni yok; ElevenLabs\'in hazır sesleri kullanılıyor.')
@@ -75,7 +76,7 @@ async function pickVoices() {
 // ElevenLabs'in hazır erkek sesleri (anlatıcı: George)
 const PREMADE = {
   narrator: 'JBFqnCBsd6RMkjVDRZzb',
-  pool: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'nPczCjzI2devNBz1zQrb', 'TxGEqnHWrfWFTfGW9XjX', 'ErXwobaYiN019PkySvjV', 'N2lVS1w4EtoT3dr4eOWO', 'IKne3meq5aSn9XLyUdCD', 'TX3LPaxmHKxFdv7VOQHJ'],
+  pool: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'nPczCjzI2devNBz1zQrb', 'iP95p4xoKVk53GoZ742B', 'cjVigY5qzO86Huf0OWal', 'N2lVS1w4EtoT3dr4eOWO', 'IKne3meq5aSn9XLyUdCD', 'TX3LPaxmHKxFdv7VOQHJ', 'CwhRBWXzGAHq8TQ4Fs17', 'bIHbv24MWmeRgasZH58o'],
 }
 
 function assign(narratorId, poolIds) {
@@ -94,6 +95,7 @@ function assign(narratorId, poolIds) {
 }
 
 class QuotaError extends Error {}
+class VoiceError extends Error {}
 const QUOTA = /quota_exceeded|insufficient|credits|character_limit|payment_required|paid_plan_required|exceeds your quota/i
 
 async function tts(voiceId, text, file) {
@@ -104,6 +106,7 @@ async function tts(voiceId, text, file) {
   })
   if (!r.ok) {
     const body = await r.text()
+    if (/library voices|voice_not_found/i.test(body)) throw new VoiceError(body.slice(0, 200))
     if (/missing_permissions/i.test(body))
       throw new QuotaError("anahtarın seslendirme (Text to Speech) izni yok; ElevenLabs'te anahtarı düzenleyip bu izni aç ve işi tekrar çalıştır.")
     if (r.status === 402 || ((r.status === 401 || r.status === 403 || r.status === 429) && QUOTA.test(body)))
@@ -134,6 +137,7 @@ function summary(lines) {
 
 const voices = await pickVoices()
 let budget = await remainingChars()
+const bad = new Set()
 let stopped = ''
 const manifest = existsSync(join(outDir, 'manifest.json')) ? JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')) : {}
 let made = 0
@@ -145,13 +149,13 @@ for (const s of stories) {
   const jobs = []
   for (const c of s.chapters) {
     const text = NARRATION[s.id]?.[c.id]
-    if (text) jobs.push({ key: `narr|${c.id}`, name: `narr-${c.id}.mp3`, voice: voices.narrator, text })
+    if (text) jobs.push({ key: `narr|${c.id}`, name: `narr-${c.id}.mp3`, role: 'narrator', text })
   }
   for (const l of s.transcript) {
     if (l.channel === 'event') continue
     const key = `${l.speaker}|${l.text}`
     const name = `line-${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`
-    jobs.push({ key, name, voice: voices[`${s.id}:${roleOf(l.speaker)}`] ?? voices.narrator, text: l.text.replace(/—|…/g, ', ') })
+    jobs.push({ key, name, role: `${s.id}:${roleOf(l.speaker)}`, text: l.text.replace(/—|…/g, ', ') })
   }
   for (const j of jobs) {
     if (stopped) break
@@ -163,7 +167,22 @@ for (const s of stories) {
       }
       process.stdout.write(`${s.id}/${j.name} … `)
       try {
-        await tts(j.voice, j.text, file)
+        // ücretsiz planda kullanılamayan bir ses çıkarsa o rolü sıradaki hazır sese geçir (karakter harcanmaz)
+        for (;;) {
+          const v = voices[j.role] ?? voices.narrator
+          try {
+            await tts(v, j.text, file)
+            break
+          } catch (e) {
+            if (!(e instanceof VoiceError)) throw e
+            bad.add(v)
+            const next = PREMADE.pool.find((x) => !bad.has(x) && x !== voices.narrator)
+            if (!next) throw new QuotaError('ücretsiz planda kullanılabilecek hazır ses kalmadı.')
+            for (const k of Object.keys(voices)) if (voices[k] === v) voices[k] = next
+            writeFileSync(voicesFile, JSON.stringify(voices, null, 2) + '\n')
+            process.stdout.write(`(ses değişti) `)
+          }
+        }
       } catch (e) {
         if (e instanceof QuotaError) {
           stopped = `ElevenLabs isteği reddetti: ${e.message}`
