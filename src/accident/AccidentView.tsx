@@ -36,9 +36,19 @@ function TermCard({ term, onClose }: { term: Term; onClose: () => void }) {
   )
 }
 
+/** zamana göre bölüm: başlangıcı ≤ t < bitişi olan son bölüm; yoksa başlangıcı ≤ t olan son bölüm */
+function chapterAt(story: AccidentStory, t: number) {
+  let inRange = -1
+  let started = 0
+  story.chapters.forEach((c, i) => {
+    if (c.start <= t) started = i
+    if (c.start <= t && t < c.end) inRange = i
+  })
+  return inRange >= 0 ? inRange : started
+}
+
 function Transcript({ story, tz }: { story: AccidentStory; tz: string }) {
   const simT = useStore((s) => s.simT)
-  const setSimT = useStore((s) => s.setSimT)
   const box = useRef<HTMLDivElement>(null)
   const current = useMemo(() => {
     let idx = -1
@@ -63,7 +73,7 @@ function Transcript({ story, tz }: { story: AccidentStory; tz: string }) {
             key={i}
             data-i={i}
             className={`tline ${sp.cls} ${l.channel} ${i === current ? 'now' : ''} ${l.t > simT ? 'future' : ''} ${l.overlap ? 'overlap' : ''}`}
-            onClick={() => setSimT(l.t)}
+            onClick={() => useStore.setState({ simT: l.t, chapter: chapterAt(story, l.t) })}
           >
             <div className="tmeta">
               <span className="ttime">{l.time}</span>
