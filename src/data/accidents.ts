@@ -189,7 +189,16 @@ export const ACCIDENTS: Accident[] = [
       },
     ],
     tagline: 'Yardımcı pilotun dört uyarısı yumuşak kaldı; buzlanma göz ardı edildi.',
-    crmTopics: ['Assertiveness', 'Buzlanma', 'Checklist disiplini'],
-    locked: true,
+    hook: '"Anti-ice?" — "Off." Kalkış koşusunda yardımcı pilot dört kez "bu doğru değil" dedi, her seferinde daha yumuşak. Kaptan "Evet doğru, işte seksen" dedi. 30 saniye sonra uçak köprüdeydi.',
+    keyFacts: [
+      { big: '"Off."', label: 'kontrol listesinde motor buz önleme sorusuna verilen cevap' },
+      { big: '≈ 49 dk', label: 'buzdan arındırma ile kalkış arasında karda bekleme' },
+      { big: '2,04 / 1,70', label: 'EPR: göstergenin okuduğu / motorların gerçekte verdiği' },
+      { big: '4×', label: 'yardımcı pilotun itirazı — son cümlesi "Bilmiyorum"' },
+      { big: '78', label: 'can kaybı · 74 uçakta + 4 köprüde; 5 kişi kurtuldu' },
+      { big: 'Skutnik', label: 'buzlu Potomac\'a atlayıp bir yolcuyu kurtaran yaya' },
+    ],
+    crmTopics: ['Assertiveness (PACE)', 'Beklenti yanlılığı', 'Kalkışı reddetme', 'Kış operasyonu / temiz uçak'],
+    locked: false,
   },
 ]

@@ -81,6 +81,13 @@ export type CockpitData = {
  * sol yan cam (L2), siper (glareshield) ve kaptan gösterge paneli.
  * Çerçeve, 3D sahnenin panellerin arasında kalan görünen kısmına göre konumlanır.
  */
+/** camda düzensiz kar taneleri (tohumlu; desen 337×263 tekrarı göze batmasın diye düzensiz boyutlu) */
+const SNOW: [number, number, number, number][] = (() => {
+  let a = 1982
+  const r = () => ((a = (a * 16807) % 2147483647) / 2147483647)
+  return Array.from({ length: 46 }, () => [r() * 337, r() * 263, 0.5 + r() * r() * 2.6, 0.25 + r() * 0.5] as [number, number, number, number])
+})()
+
 export default function CockpitFrame({ data, left = 452, right = 392 }: { data: CockpitData; left?: number; right?: number }) {
   const { w: W, h: H } = useViewport()
   const desk = W >= 760
@@ -137,12 +144,15 @@ export default function CockpitFrame({ data, left = 452, right = 392 }: { data: 
             <stop offset="0.5" stopColor="#ffffff" stopOpacity="0" />
             <stop offset="1" stopColor="#9fb8d0" stopOpacity="0.06" />
           </linearGradient>
-          <pattern id="ck-snow" width="60" height="60" patternUnits="userSpaceOnUse">
-            <circle cx="7" cy="9" r="1.4" fill="#fff" opacity="0.7" />
-            <circle cx="38" cy="22" r="1.1" fill="#fff" opacity="0.6" />
-            <circle cx="22" cy="44" r="1.8" fill="#fff" opacity="0.55" />
-            <circle cx="51" cy="51" r="1" fill="#fff" opacity="0.7" />
+          <pattern id="ck-snow" width="337" height="263" patternUnits="userSpaceOnUse">
+            {SNOW.map(([x, y, r, o], i) => (
+              <circle key={i} cx={x} cy={y} r={r} fill="#fff" opacity={o} />
+            ))}
           </pattern>
+          <linearGradient id="ck-ice" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0.72" stopColor="#eef3f7" stopOpacity="0" />
+            <stop offset="1" stopColor="#eef3f7" stopOpacity="0.32" />
+          </linearGradient>
           <pattern id="ck-rain" width="40" height="40" patternUnits="userSpaceOnUse">
             <path d="M5 4 l2 7 M24 18 l2 9 M33 2 l1 5 M14 28 l2 8" stroke="#dfe8f0" strokeOpacity="0.35" strokeWidth="1" />
           </pattern>
@@ -153,6 +163,7 @@ export default function CockpitFrame({ data, left = 452, right = 392 }: { data: 
           <path key={i} d={poly(p)} fill="url(#ck-glass)" />
         ))}
         {data.precip && [L1, R1, L2].map((p, i) => <path key={i} d={poly(p)} fill={`url(#ck-${data.precip})`} />)}
+        {data.precip === 'snow' && [L1, R1, L2].map((p, i) => <path key={'i' + i} d={poly(p)} fill="url(#ck-ice)" />)}
 
         {/* gövde çerçevesi */}
         <path d={frame} fill="url(#ck-frame)" fillRule="evenodd" />

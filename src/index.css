@@ -302,9 +302,9 @@ p { line-height: 1.55; }
   .accident-view .scene-wrap { bottom: auto; height: 46vh; }
   .topbar { top: 8px; left: 8px; }
   .tb-title { display: none; }
-  .hud { top: 8px; right: 8px; gap: 4px; }
+  .hud { top: 56px; right: 8px; left: 8px; gap: 4px; justify-content: flex-end; }
   .hud > div { min-width: 0; padding: 4px 8px; }
-  .hud > div:nth-child(4) { display: none; }
+  .hud > div:nth-child(n + 4) { display: none; }
   .hud b { font-size: 13px; }
   .cam-bar { top: calc(46vh - 46px); bottom: auto; left: 8px; right: 8px; transform: none; max-width: none; }
   .schematic-note { display: none; }

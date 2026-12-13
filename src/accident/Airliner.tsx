@@ -39,7 +39,7 @@ export type AirlinerLivery = {
   titleFont: string
   reg: string
   tail: string
-  tailArt: 'eastern' | 'united' | 'airflorida'
+  tailArt: 'eastern' | 'united' | 'airflorida' | 'plain'
   wing: string
 }
 
@@ -158,6 +158,8 @@ function tailCanvas(spec: AirlinerSpec, l: AirlinerLivery) {
   } else if (l.tailArt === 'airflorida') {
     band(0.8, 2.0, '#1f4e9a')
     band(2.0, 3.0, '#2f9a55')
+  } else if (l.tailArt === 'plain') {
+    // düz kuyruk (temsili, başka şirketlerin uçakları için)
   } else {
     // United "lale" (tulip) U amblemi — şematik
     const cx = S * 0.52
@@ -525,6 +527,25 @@ export const B737_200: AirlinerSpec = {
   cuts: [6.5, -4.5],
 }
 
+/** DC-9-30 (temsili): boy ≈ 36,4 m · açıklık ≈ 28,5 m · arka gövdede iki motor · T-kuyruk */
+export const DC9_30: AirlinerSpec = {
+  x1: 18.0,
+  x0: -18.4,
+  r: 1.67,
+  cy: 3.0,
+  nose: 4.0,
+  tail: 7.2,
+  tailR: 0.3,
+  tailUp: 1.0,
+  wing: { x: 2.0, root: 6.0, tip: 1.5, semi: 14.2, sweep: 6.5, y: -1.05, dihedral: 0.1, t: 0.3 },
+  hstab: { x: -16.8, root: 3.4, tip: 1.6, semi: 5.8, sweep: 3.2, y: 6.5 },
+  fin: { x: -12.2, root: 6.2, tip: 3.6, h: 5.0, sweep: 5.2, y: 1.5 },
+  engines: [{ x: -9.8, z: 2.75, y: 3.65, r: 0.62, len: 4.4, pylon: 0 }],
+  gear: { nose: 15.0, main: [[-1.2, 2.5], [-1.2, -2.5]] },
+  windows: { from: -11, to: 14.5, pitch: 0.5 },
+  cuts: [8, -8],
+}
+
 /* ---------------- boya şemaları (temsili) ---------------- */
 
 export const EASTERN_LIVERY: AirlinerLivery = {
@@ -576,5 +597,20 @@ export const AIRFLORIDA_LIVERY: AirlinerLivery = {
   reg: 'N62AF',
   tail: '#f4f6f8',
   tailArt: 'airflorida',
+  wing: '#bcc3ca',
+}
+
+/** Önündeki uçak (New York Air DC-9) — boya şeması bilinmediği için yalın, temsili */
+export const GENERIC_LIVERY: AirlinerLivery = {
+  top: '#e9ecef',
+  belly: '#b5bcc3',
+  stripes: [{ e0: 0.06, e1: 0.12, color: '#8a2630' }],
+  windowE: 0.3,
+  title: '',
+  titleColor: '#8a2630',
+  titleFont: '800 100px Inter Variable, Arial, sans-serif',
+  reg: '',
+  tail: '#8a2630',
+  tailArt: 'plain',
   wing: '#bcc3ca',
 }

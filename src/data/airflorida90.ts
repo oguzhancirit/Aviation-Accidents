@@ -1,0 +1,543 @@
+import type { AccidentStory, TranscriptLine } from './types'
+
+/** "16:00:05" → sim saniyesi (0 = 15:40:00 EST) */
+export const F = (hms: string) => {
+  const [h, m, s] = hms.split(':').map(Number)
+  return h * 3600 + m * 60 + (s || 0) - (15 * 3600 + 40 * 60)
+}
+
+const L = (
+  time: string,
+  speaker: TranscriptLine['speaker'],
+  text: string,
+  tr: string,
+  extra: Partial<TranscriptLine> = {},
+): TranscriptLine => ({
+  t: F(time),
+  time,
+  speaker,
+  channel: speaker === 'EVENT' ? 'event' : /RT$|TWR$|APP$/.test(speaker) ? 'radio' : 'cockpit',
+  text,
+  tr,
+  v: 'report',
+  ...extra,
+})
+
+const transcript: TranscriptLine[] = [
+  L('15:40:00', 'PALM-FO', 'Anti-ice?', 'Buz önleme?', {
+    time: 'önce',
+    t: 0,
+    note: 'Motor çalıştırma sonrası kontrol listesi; bu satır sahnenin başlangıcından önce okundu. Motor buz önleme sistemi kapalı kaldı.',
+  }),
+  L('15:40:00', 'PALM-CAPT', 'Off.', 'Kapalı.', { time: 'önce', t: 0 }),
+  L('15:40:00', 'EVENT', 'Kuyrukta bekleme', 'Yoğun kar yağışı altında kalkış sırası. Palm 90, New York Air DC-9\'un arkasında bekler. Buzdan arındırmadan bu yana süre uzamaktadır.', { v: 'approx' }),
+  L('15:46:00', 'PALM-FO', 'Look how the ice is just hanging on his, ah, back, back there, see that?', 'Bak, buz onun arkasında nasıl sarkıyor, görüyor musun?', {
+    v: 'approx',
+    note: 'Öndeki DC-9\'daki buz kastediliyor. Saat ve ifade yaklaşık.',
+  }),
+  L(
+    '15:48:00',
+    'PALM-FO',
+    "Boy, this is a, this is a losing battle here on trying to deice those things, it gives you a false feeling of security, that's all that does.",
+    'Bunları buzdan arındırmaya çalışmak kaybedilmiş bir savaş; sadece sahte bir güven hissi veriyor.',
+    { v: 'approx' },
+  ),
+  L('15:51:00', 'EVENT', 'DC-9\'un egzozuna yaklaşma', 'Kaptan, kanatlardaki karı eritmek umuduyla öndeki DC-9\'un egzozuna yaklaşır. Eriyen kar kanat hücum kenarlarında ve motor girişlerinde yeniden donmuş olabilir.', {
+    v: 'approx',
+  }),
+  L('15:53:00', 'PALM-FO', "Let's check these tops again since we been setting here awhile.", 'Bir süredir burada oturuyoruz, kanat üstlerini tekrar kontrol edelim.', { v: 'approx' }),
+  L('15:53:03', 'PALM-CAPT', 'I think we get to go here in a minute.', 'Sanırım bir dakika içinde gidiyoruz.', {
+    v: 'approx',
+    note: 'Yardımcı pilotun önerisi kontrol yapılmadan geçiştirilir.',
+  }),
+  L('15:57:30', 'EVENT', 'DC-9 kalkıyor', 'Öndeki DC-9 piste girer ve kalkar.', { v: 'approx' }),
+  L(
+    '15:58:55',
+    'DCA-TWR',
+    "Palm 90, cleared for takeoff. No delay on departure if you will, traffic's two and a half out for the runway.",
+    'Palm 90, kalkışa izinlisiniz. Lütfen gecikmeden kalkın; inen trafik piste 2,5 mil.',
+    { v: 'approx' },
+  ),
+  L('15:59:46', 'EVENT', 'Kalkış koşusu başlıyor', 'Gaz kolları ayarlanır. EPR göstergesi kalkış değerini (≈ 2,04) gösterir; ancak buzlanmış sensör yüzünden gerçek itki çok daha düşüktür (gerçek EPR ≈ 1,70).'),
+  L('15:59:58', 'PALM-FO', 'God, look at that thing.', 'Tanrım, şuna bak.', { note: 'Yardımcı pilot motor göstergelerindeki tutarsızlığı fark eder.' }),
+  L('16:00:02', 'PALM-FO', "That don't seem right, does it? Uh, that's not right.", 'Bu doğru görünmüyor, değil mi? Bu doğru değil.'),
+  L('16:00:05', 'PALM-CAPT', "Yes it is, there's eighty.", 'Evet doğru, işte seksen.', { note: 'Kaptan hız göstergesine bakarak itirazı kapatır.' }),
+  L('16:00:06', 'PALM-FO', "Naw, I don't think that's right. Ah, maybe it is.", 'Hayır, bence doğru değil. Şey… belki de doğrudur.'),
+  L('16:00:09', 'PALM-CAPT', 'Hundred and twenty.', 'Yüz yirmi.'),
+  L('16:00:10', 'PALM-FO', "I don't know.", 'Bilmiyorum.'),
+  L('16:00:33', 'EVENT', 'Stick shaker', 'Kalkıştan hemen sonra perdövites uyarısı (stick shaker) başlar ve çarpışmaya kadar sürer. Uçak yüksek burun-yukarı tutumda, çok az tırmanabilmektedir.', {
+    v: 'approx',
+  }),
+  L('16:00:41', 'PALM-CAPT', 'Forward, forward, easy. We only want five hundred.', 'İleri, ileri, yavaş. Sadece beş yüz istiyoruz.', { v: 'approx' }),
+  L('16:00:45', 'PALM-CAPT', 'Come on, forward… forward, just barely climb.', 'Hadi, ileri… ileri, azıcık tırman.', { v: 'approx' }),
+  L('16:01:00', 'PALM-FO', "Larry, we're going down, Larry.", 'Larry, düşüyoruz, Larry.'),
+  L('16:01:01', 'PALM-CAPT', 'I know it.', 'Biliyorum.'),
+  L('16:01:01', 'EVENT', 'Çarpışma', 'Uçak 14th Street köprüsünün kuzeye giden tabliyesine çarpar, araçları ezer ve buzlu Potomac Nehri\'ne düşer.'),
+]
+
+export const airflorida90: AccidentStory = {
+  id: 'air-florida-90',
+  speakers: {
+    'DCA-TWR': { name: 'Washington Kule', cls: 'twr' },
+    'PALM-RT': { name: 'Palm 90 (telsiz)', cls: 'klm' },
+    'PALM-CAPT': { name: 'Kaptan Wheaton', cls: 'klm' },
+    'PALM-FO': { name: 'F/O Pettit', cls: 'klm' },
+    EVENT: { name: 'Olay', cls: 'evt' },
+  },
+  cheeseLead: 'Air Florida 90\'da hava, yer hizmeti ve ekip kararları aynı yöne dizildi: buz, yanlış gösterge ve yumuşak kalan bir itiraz.',
+  simEnd: F('16:02:01'),
+  impactT: F('16:01:01'),
+  transcript,
+  stats: [
+    { label: 'Uçaktakiler', value: '79 (74 yolcu + 5 ekip)', v: 'report' },
+    { label: 'Can kaybı', value: '78 (uçakta 74 + köprüde 4)', v: 'report' },
+    { label: 'Hayatta kalan', value: '5 (4 yolcu + 1 kabin memuru)', v: 'report' },
+    { label: 'Buzdan arındırma → kalkış', value: '≈ 49 dk bekleme', v: 'approx' },
+    { label: 'EPR (gösterge / gerçek)', value: '≈ 2,04 / ≈ 1,70', v: 'report' },
+    { label: 'En yüksek irtifa', value: '≈ 350 ft', v: 'approx' },
+  ],
+  people: [
+    {
+      aircraft: 'Air Florida 90 ("Palm 90") · Boeing 737-222 · N62AF',
+      rows: [
+        { role: 'Kaptan', name: 'Larry Wheaton', info: 'Kazada hayatını kaybetti. Kış koşullarında jet operasyonu deneyimi sınırlıydı.', v: 'report' },
+        { role: 'Yardımcı pilot (F/O)', name: 'Roger Pettit', info: 'Göstergelerdeki tutarsızlığı fark etti ama itirazını sürdürmedi. Kazada hayatını kaybetti.', v: 'report' },
+      ],
+    },
+    {
+      aircraft: 'Kurtarma — Potomac Nehri',
+      rows: [
+        { role: 'Yolcu', name: 'Arland D. Williams Jr.', info: 'Helikopterden sarkıtılan can halatını defalarca başkalarına verdi; kendisi kurtarılamadı. Köprü sonradan onun adını aldı.', v: 'report' },
+        { role: 'Kıyıdaki yaya', name: 'Lenny Skutnik', info: 'Buzlu suya atlayarak gücü tükenen bir yolcuyu kıyıya çekti.', v: 'report' },
+        { role: 'Park Polisi helikopteri', name: 'Donald Usher · Gene Windsor', info: '"Eagle 1" ekibi; hayatta kalanları sudan çıkardı.', v: 'report' },
+      ],
+    },
+  ],
+  chapters: [
+    {
+      id: 'snow',
+      title: 'Kar fırtınası',
+      clock: '13 Ocak 1982 · öğleden sonra',
+      start: 0,
+      end: 0,
+      camera: 'tower',
+      body: [
+        '13 Ocak 1982. Washington\'a yoğun kar yağıyor. Washington National Havalimanı, pistlerin temizlenmesi için öğleden sonra bir süre trafiğe kapatılır.',
+        'Air Florida 90 (çağrı adı "Palm 90"), Tampa üzerinden Fort Lauderdale\'e gidecek bir Boeing 737-222\'dir. Kaptan Larry Wheaton ve yardımcı pilot Roger Pettit, Florida merkezli bir havayolunun pilotlarıdır; kış operasyonu deneyimleri sınırlıdır.',
+      ],
+      terms: ['contamination', 'winter-ops'],
+      facts: [
+        { label: 'Hava', value: 'Yoğun kar, düşük görüş', v: 'report' },
+        { label: 'Uçak', value: 'B737-222 · N62AF', v: 'report' },
+        { label: 'Meydan', value: 'Kar temizliği için geçici olarak kapandı', v: 'approx' },
+      ],
+    },
+    {
+      id: 'deice',
+      title: 'Buzdan arındırma ve itme',
+      clock: '≈ 14:20 – 15:15',
+      start: 0,
+      end: 0,
+      camera: 'tower',
+      body: [
+        'Uçak kapıda buzdan arındırılır (deicing). Ancak sıvı karışımı ve uygulama kar yağışı altında yeterli koruma sağlamaz; motor girişleri ve sensörler korunmaz.',
+        'Çekici, buzlu zeminde uçağı geri itemez. Kaptan uçağı geri çıkarmak için ters itki (reverse thrust) kullanmayı dener; bu, kar ve suyu motor girişlerine savurmuş olabilir. Sonunda başka bir çekiciyle itilir.',
+        'Kontrol listesinde yardımcı pilot "Anti-ice?" diye sorar; kaptan "Off" der. Motor buz önleme sistemi kalkış boyunca kapalı kalacaktır.',
+      ],
+      terms: ['deicing', 'anti-ice'],
+      callout: {
+        kind: 'quote',
+        title: '"Anti-ice?" — "Off."',
+        text: 'Kontrol listesine verilen rutin bir cevap. O gün en kritik maddelerden biriydi: buz önleme kapalı kaldığı için motor basınç sensörleri (Pt2) buzlandı ve EPR göstergesi yanlış, yüksek değer gösterdi.',
+      },
+    },
+    {
+      id: 'queue',
+      title: 'Kuyrukta 49 dakika',
+      clock: '15:40 – 15:51',
+      start: 0,
+      end: F('15:51:00'),
+      camera: 'queue',
+      body: [
+        'Uçak kalkış sırasında, önündeki New York Air DC-9\'un arkasında bekler. Kar yağmaya devam eder; buzdan arındırmanın etkisi her dakika azalır.',
+        'Yardımcı pilot öndeki uçaktaki buzu görür ve buzdan arındırmanın "sahte bir güven hissi" verdiğini söyler. Endişesini dile getirir ama bir karara (geri dönüp tekrar arındırma) bağlamaz.',
+      ],
+      terms: ['holdover', 'contamination', 'assertiveness'],
+      facts: [{ label: 'Arındırma → kalkış', value: '≈ 49 dakika', v: 'approx' }],
+    },
+    {
+      id: 'exhaust',
+      title: 'DC-9\'un egzozunda',
+      clock: '≈ 15:51 – 15:57',
+      start: F('15:51:00'),
+      end: F('15:57:30'),
+      camera: 'queue',
+      body: [
+        'Kaptan uçağı öndeki DC-9\'a çok yaklaştırır; amacı jet egzozuyla kanatlardaki karı eritmektir. Bu, prosedürlerde olmayan bir uygulamadır.',
+        'Eriyen kar, kanat hücum kenarlarında ve motor girişlerinde yeniden donabilir. Yardımcı pilot "Kanat üstlerini tekrar kontrol edelim" der; kaptan "Sanırım bir dakika içinde gidiyoruz" diye cevap verir. Kontrol yapılmaz.',
+      ],
+      terms: ['contamination', 'time-pressure'],
+      callout: {
+        kind: 'warning',
+        title: 'Temiz uçak ilkesi',
+        text: 'Kanatta kar ya da buz varsa kalkış yapılmaz. Şüphe varsa geri dönülür, uçak yeniden arındırılır. Gecikme, kazadan her zaman ucuzdur.',
+      },
+    },
+    {
+      id: 'cleared',
+      title: 'Kalkış izni',
+      clock: '15:57 – 15:59',
+      start: F('15:57:30'),
+      end: F('15:59:46'),
+      camera: 'tower',
+      body: [
+        'DC-9 kalkar. Kule Palm 90\'a kalkış izni verir ve gecikmeden kalkmasını ister: yaklaşmada inen bir trafik vardır.',
+        'Ekip piste girer. Kanatlarda kar ve buz, motor sensörlerinde buz vardır; ama kokpitten bakınca her şey "normal" görünür.',
+      ],
+      terms: ['time-pressure'],
+    },
+    {
+      id: 'roll',
+      title: '"That don\'t seem right, does it?"',
+      clock: '15:59:46 – 16:00:33',
+      start: F('15:59:46'),
+      end: F('16:00:33'),
+      camera: 'cockpit',
+      body: [
+        'Gaz kolları EPR göstergesine göre kalkış değerine ayarlanır. Gösterge ≈ 2,04 okur; oysa buzlanmış Pt2 sensörü yüzünden motorların gerçek itkisi ≈ 1,70 EPR düzeyindedir. Diğer motor göstergeleri (N1, yakıt akışı) bu tutarsızlığı gösterir.',
+        'Yardımcı pilot dört kez itiraz eder: "Bu doğru görünmüyor… Bu doğru değil… Bence doğru değil… Bilmiyorum." Kaptan hız göstergesine bakıp "Evet doğru, işte seksen" der. İtiraz her seferinde biraz daha zayıflar.',
+        'Kalkış koşusu normalden çok daha uzun sürer. Kalkışı reddetmek (RTO) için erken aşamada fırsat vardır; kullanılmaz.',
+      ],
+      terms: ['epr', 'rto', 'confirmation-bias', 'assertiveness', 'pace'],
+      callout: {
+        kind: 'crm',
+        title: 'PACE burada nasıl olurdu?',
+        text: 'Probe: "N1 düşük görünüyor, EPR\'yi kontrol eder misin?" · Alert: "EPR 2,04 ama N1 ve hızlanma düşük." · Challenge: "Bu itki yeterli değil, durdur!" · Emergency: "Reject! Reject!" (V1\'den önce).',
+      },
+    },
+    {
+      id: 'shaker',
+      title: 'Stick shaker',
+      clock: '16:00:33 – 16:01:00',
+      start: F('16:00:33'),
+      end: F('16:01:01'),
+      camera: 'chase',
+      body: [
+        'Uçak yerden kesilir kesilmez stick shaker (perdövites uyarısı) başlar. Kanattaki kar ve buz kaldırmayı azaltmıştır; 737\'nin kirli hücum kenarıyla burun yukarı kalkma eğilimi de bilinen bir özelliktir.',
+        'Uçak yaklaşık 350 ft\'e kadar tırmanabilir, sonra yüksek burun-yukarı tutumda alçalmaya başlar. Kaptan burnu indirmeye çalışır ("İleri, ileri…"). Motorlar tam güce (firewall) itilmez; o itki belki de uçağı kurtarabilirdi.',
+      ],
+      terms: ['stall', 'contamination'],
+    },
+    {
+      id: 'bridge',
+      title: '"Larry, we\'re going down"',
+      clock: '16:01:01',
+      start: F('16:01:01'),
+      end: F('16:01:13'),
+      camera: 'bridge',
+      body: [
+        'Yardımcı pilot: "Larry, düşüyoruz, Larry." Kaptan: "Biliyorum."',
+        'Uçak, akşam trafiği nedeniyle araçlarla dolu olan 14th Street köprüsünün kuzeye giden tabliyesine çarpar. Köprüde 4 sürücü hayatını kaybeder. Uçak buzla kaplı Potomac Nehri\'ne düşer.',
+      ],
+      terms: [],
+    },
+    {
+      id: 'rescue',
+      title: 'Buzlu Potomac\'ta kurtarma',
+      clock: '16:01 – 16:30',
+      start: F('16:01:13'),
+      end: F('16:02:01'),
+      camera: 'river',
+      body: [
+        'Gövdenin büyük bölümü hızla batar. Kuyruk bölümünde altı kişi buzlu suda tutunur. Park Polisi helikopteri "Eagle 1" yaklaşık 20 dakika sonra gelir ve can halatı sarkıtır.',
+        'Yolculardan Arland D. Williams Jr. halatı defalarca başkalarına uzatır; diğerleri kurtarıldığında kendisi suya gömülmüştür. Kıyıdaki Lenny Skutnik, gücü tükenen bir yolcuyu kurtarmak için buzlu suya atlar.',
+        'Uçaktaki 79 kişiden 5\'i kurtulur.',
+      ],
+      terms: [],
+      facts: [
+        { label: 'Hayatta kalan', value: '5', v: 'report' },
+        { label: 'Helikopter', value: 'US Park Police "Eagle 1"', v: 'report' },
+      ],
+    },
+    {
+      id: 'why',
+      title: 'Neden oldu?',
+      clock: 'NTSB-AAR-82-8',
+      start: F('16:02:01'),
+      end: F('16:02:01'),
+      camera: 'tower',
+      body: [
+        'NTSB olası nedeni şöyle açıkladı: Ekibin yerde ve kalkışta motor buz önleme sistemini kullanmaması, kanat yüzeylerinde kar/buz varken kalkış kararı ve kaptanın, dikkati anormal motor göstergelerine çekildiğinde kalkışı erken aşamada reddetmemesi.',
+        'Katkı faktörleri: buzdan arındırma ile kalkış arasındaki uzun bekleme, 737\'nin kirli hücum kenarlarıyla bilinen burun kalkma eğilimi ve ekibin kış operasyonlarındaki sınırlı deneyimi.',
+        'CRM açısından Air Florida 90, yardımcı pilotun doğru şüphesinin yumuşak ifade edildiği ve kaptanın beklenti yanlılığıyla bu şüpheyi kapattığı klasik örnektir.',
+      ],
+      terms: ['swiss', 'confirmation-bias', 'assertiveness'],
+    },
+  ],
+  terms: [
+    {
+      id: 'winter-ops',
+      en: 'Winter Operations',
+      tr: 'Kış operasyonları',
+      def: 'Kar, buz ve düşük sıcaklıkta uçağın hazırlanması, buzdan arındırılması ve kalkış/iniş performansının yönetimi.',
+      why: 'Ekip ağırlıklı olarak sıcak iklimde uçuyordu; NTSB sınırlı kış deneyimini katkı faktörü saydı.',
+    },
+    {
+      id: 'contamination',
+      en: 'Wing Contamination / Clean Aircraft Concept',
+      tr: 'Kanat kirlenmesi / temiz uçak ilkesi',
+      def: 'Kanattaki çok ince bir kar ya da buz tabakası bile kaldırmayı ciddi biçimde azaltır ve perdövites hızını artırır. Kalkış ancak kritik yüzeyler temizken yapılır.',
+      why: 'Palm 90 kanatlarında kar ve buzla kalktı; kalkıştan hemen sonra stick shaker başladı.',
+    },
+    {
+      id: 'deicing',
+      en: 'De-icing vs. Anti-icing',
+      tr: 'Buzdan arındırma / buz önleme (yerde)',
+      def: 'De-icing: mevcut kar ve buzu temizlemek. Anti-icing: belirli bir süre yeniden birikmeyi önlemek için koruyucu sıvı uygulamak.',
+      why: 'Uygulanan işlem kar yağışı altındaki uzun beklemeye karşı koruma sağlamadı.',
+    },
+    {
+      id: 'holdover',
+      en: 'Holdover Time',
+      tr: 'Koruma süresi',
+      def: 'Buz önleme sıvısının, belirli hava koşullarında yeniden buzlanmayı önlediği tahmini süre. Süre aşılırsa uçak yeniden kontrol edilir veya arındırılır.',
+      why: 'Arındırma ile kalkış arasında ≈ 49 dakika geçti. Bugünkü kurallarla uçak geri dönüp yeniden arındırılırdı.',
+    },
+    {
+      id: 'anti-ice',
+      en: 'Engine Anti-Ice',
+      tr: 'Motor buz önleme sistemi',
+      def: 'Motor girişini ve sensörlerini sıcak hava ile ısıtarak buzlanmayı önleyen sistem. Buzlanma koşullarında yerde ve kalkışta açılır.',
+      why: '"Anti-ice? — Off." Kapalı kalan sistem yüzünden Pt2 sensörü buzlandı ve EPR göstergesi yanlış okudu.',
+    },
+    {
+      id: 'epr',
+      en: 'EPR — Engine Pressure Ratio',
+      abbr: 'EPR',
+      tr: 'Motor basınç oranı',
+      def: 'Motor çıkış basıncının giriş basıncına (Pt2) oranı; JT8D motorlu 737-200\'de itki bu göstergeye göre ayarlanır. Giriş sensörü buzlanırsa EPR olduğundan yüksek okunur.',
+      why: 'Gösterge ≈ 2,04 (kalkış itkisi) okurken gerçek değer ≈ 1,70\'ti. N1 ve yakıt akışı bu farkı gösteriyordu.',
+    },
+    {
+      id: 'rto',
+      en: 'Rejected Takeoff / V1',
+      abbr: 'RTO',
+      tr: 'Kalkıştan vazgeçme / karar hızı',
+      def: 'V1, kalkışın güvenle durdurulabileceği son hızdır. V1\'den önce ciddi bir anormallik fark edilirse kalkış reddedilir.',
+      why: 'Yardımcı pilot koşunun erken aşamasında itiraz etti. Kalkışı durdurmak için zaman vardı.',
+      example: '"Reject! Reject!" — "Stop."',
+    },
+    {
+      id: 'confirmation-bias',
+      en: 'Expectation / Confirmation Bias',
+      tr: 'Beklenti / doğrulama yanlılığı',
+      def: 'Beklediğimiz sonucu destekleyen bilgiyi görüp çelişen bilgiyi göz ardı etme eğilimi.',
+      why: 'Kaptan "Evet doğru, işte seksen" diyerek hızın artmasını itkinin doğruluğuna kanıt saydı. Oysa sorun hızlanmanın yavaşlığıydı.',
+    },
+    {
+      id: 'assertiveness',
+      en: 'Assertiveness',
+      tr: 'Kendini net ifade etme / iddialı iletişim',
+      def: 'Bir endişeyi saygılı ama açık, somut ve çözüm odaklı biçimde dile getirmek; gerekirse ısrar etmek.',
+      why: 'Yardımcı pilot doğru şüpheyi dört kez söyledi, ama her seferinde daha yumuşak: sonunda "Bilmiyorum."',
+      example: '"EPR shows 2.04 but N1 is low. We don\'t have takeoff thrust. Abort."',
+    },
+    {
+      id: 'pace',
+      en: 'PACE — Probe, Alert, Challenge, Emergency',
+      abbr: 'PACE',
+      tr: 'Kademeli iddialı iletişim',
+      def: 'Endişeyi adım adım yükseltme modeli: soru sor, uyar, itiraz et, acil durum ilan et.',
+      why: 'Air Florida 90\'da itiraz kademe kademe yükselmedi, tersine zayıfladı.',
+    },
+    {
+      id: 'time-pressure',
+      en: 'Time Pressure',
+      tr: 'Zaman baskısı',
+      def: 'Gecikme, kuyruk, ATC talepleri ve tarifeden kaynaklanan "acele et" algısı.',
+      why: 'Uzun bekleme ve "gecikmeden kalkın" talebi, kanatları tekrar kontrol etme önerisinin geçiştirilmesine zemin hazırladı.',
+    },
+    {
+      id: 'stall',
+      en: 'Stall / Stick Shaker',
+      tr: 'Perdövites / kumanda sarsıcısı',
+      def: 'Stick shaker, uçağın perdövites hücum açısına yaklaştığını kumanda simidini titreterek bildiren uyarıdır.',
+      why: 'Kirli kanat perdövitesi daha düşük hücum açısında getirdi. Uyarı kalkıştan çarpışmaya kadar sürdü; tam güç verilmedi.',
+    },
+    {
+      id: 'swiss',
+      en: 'Swiss Cheese Model',
+      tr: 'İsviçre peyniri modeli',
+      def: 'James Reason\'ın modeli: her savunma katmanının delikleri vardır; kaza, delikler aynı anda hizalandığında olur.',
+      why: 'Hava, yer hizmeti, buz önleme kararı, yanlış gösterge ve yumuşak itiraz tek başına ölümcül değildi.',
+    },
+  ],
+  cheese: [
+    {
+      layer: 'Çevre ve ATC',
+      holes: [
+        { text: 'Yoğun kar yağışı, meydanın kapanması ve uzun kalkış kuyruğu' },
+        { text: '"Gecikmeden kalkın" — inen trafik nedeniyle zaman baskısı', t: F('15:58:55') },
+      ],
+    },
+    {
+      layer: 'Yer hizmeti',
+      holes: [
+        { text: 'Buzdan arındırma uzun beklemeye karşı koruma sağlamadı; motor girişleri korunmadı' },
+        { text: 'Geri itmede ters itki kullanımı (motor girişlerine kar/su savurmuş olabilir)' },
+      ],
+    },
+    {
+      layer: 'Ekip kararları',
+      holes: [
+        { text: '"Anti-ice? — Off." Motor buz önleme kapalı kaldı', t: 0 },
+        { text: 'DC-9\'un egzozuyla karı eritme girişimi', t: F('15:51:00') },
+        { text: 'Kanat üstlerini tekrar kontrol etme önerisi geçiştirildi', t: F('15:53:00') },
+        { text: 'Anormal göstergelere rağmen kalkış reddedilmedi', t: F('16:00:05') },
+        { text: 'Stick shaker boyunca tam güç verilmedi', t: F('16:00:41') },
+      ],
+    },
+    {
+      layer: 'Uçak ve eğitim',
+      holes: [
+        { text: 'Buzlanmış Pt2 sensörü → yanlış yüksek EPR göstergesi', t: F('15:59:46') },
+        { text: '737-200\'ün kirli hücum kenarıyla bilinen burun kalkma eğilimi' },
+        { text: 'Ekibin kış operasyonu deneyiminin sınırlı olması' },
+      ],
+    },
+  ],
+  crm: [
+    {
+      title: 'İddialı iletişim',
+      en: 'Assertiveness',
+      moment: 'Yardımcı pilot "Bu doğru değil" dedi, sonra "Belki de doğrudur", sonra "Bilmiyorum".',
+      t: F('16:00:06'),
+      better: '"EPR 2,04 ama N1 düşük, hızlanmıyoruz. Kalkışı durdur!"',
+      today: 'PACE: endişe yumuşamaz, yükselir. V1\'den önce herkes "Reject" diyebilir; SOP\'de yazılıdır.',
+    },
+    {
+      title: 'Beklenti yanlılığı',
+      en: 'Expectation / Confirmation Bias',
+      moment: 'Kaptan "Evet doğru, işte seksen" diyerek itirazı kapattı.',
+      t: F('16:00:05'),
+      better: 'Bir ekip üyesi itiraz ettiğinde göstergeleri birlikte, çapraz kontrol ederek doğrulamak: EPR, N1, yakıt akışı, hızlanma.',
+      today: 'Kalkışta "N1 / EPR çapraz kontrolü" ve "80 kt kontrolü" gibi standart çağrılar vardır.',
+    },
+    {
+      title: 'Tehdit yönetimi',
+      en: 'Threat & Error Management',
+      moment: 'Kar yağışı ve uzun bekleme bilinen tehditlerdi; kanatlar tekrar kontrol edilmedi.',
+      t: F('15:53:00'),
+      better: '"Koruma süremiz doldu. Geri dönüp tekrar arındıralım."',
+      today: 'Holdover süreleri, kalkış öncesi kontaminasyon kontrolü ve "temiz uçak" ilkesi zorunludur.',
+    },
+    {
+      title: 'Takım olarak karar',
+      en: 'Shared Decision Making',
+      moment: '"Kanat üstlerini tekrar kontrol edelim." — "Sanırım bir dakika içinde gidiyoruz."',
+      t: F('15:53:03'),
+      better: 'Kaptanın öneriyi değerlendirmesi: "Haklısın, kontrol edelim; gerekirse sıradan çıkarız."',
+      today: 'Kaptan, ekip üyesinin güvenlik önerisini zaman baskısına rağmen ciddiye alır.',
+    },
+  ],
+  changes: [
+    {
+      title: 'Yerde buzlanma ve "temiz uçak" ilkesi',
+      text: 'Buzdan arındırma ve buz önleme prosedürleri, koruma süreleri (holdover time) ve kalkış öncesi kontaminasyon kontrolleri yıllar içinde sıkılaştırıldı. Özellikle 1992\'deki USAir 405 kazasından sonra havayollarına yer buzlanma programları zorunlu hale getirildi.',
+    },
+    {
+      title: 'Motor buz önleme ve gösterge çapraz kontrolü',
+      text: 'Buzlanma koşullarında motor buz önleme kullanımı ve EPR\'nin N1, yakıt akışı ve hızlanma ile çapraz kontrol edilmesi eğitimlerde vurgulandı.',
+    },
+    {
+      title: 'Kalkışı reddetme ve iddialı iletişim',
+      text: 'Air Florida 90, CRM eğitimlerinde yardımcı pilotun yumuşak itirazının ve kaptanın beklenti yanlılığının klasik örneği olarak kullanılır. V1\'den önce her ekip üyesinin "Reject" diyebileceği açıkça öğretilir.',
+    },
+    {
+      title: 'Kahramanlık',
+      text: '14th Street köprülerinden biri, halatı başkalarına veren yolcu anısına "Arland D. Williams Jr. Memorial Bridge" adını aldı.',
+    },
+  ],
+  interview: [
+    {
+      q: 'Air Florida 90 kazasından ne öğrendin?',
+      a: [
+        'Bu kazada uçak teknik olarak sağlamdı; ama buz önleme sistemi kapalıydı, kanatlarda kar vardı ve motor göstergesi yanlış okuyordu. Yani tehditler biliniyordu ve yönetilmedi.',
+        'En çok etkilendiğim an kalkış koşusu: Yardımcı pilot doğru şüpheyi dört kez dile getiriyor ama her seferinde daha yumuşak. Sonunda "Bilmiyorum" diyor. Kaptan da hız arttığı için "Evet doğru, işte seksen" diyerek itirazı kapatıyor. Bu, beklenti yanlılığının çok net bir örneği.',
+        'Çıkardığım ders: Endişemi PACE ile yükseltmeli ve somut veriyle söylemeliyim: "EPR 2,04 ama N1 düşük, hızlanmıyoruz." V1\'den önce kalkışı durdurmak her zaman bir seçenek. Kaptan olduğumda da bir itiraz geldiğinde göstergeleri birlikte doğrulamalıyım.',
+        'Ayrıca temiz uçak ilkesi: Kanatta kar varsa ya da koruma süresi dolduysa geri dönüp yeniden arındırırım. Gecikme, kazadan her zaman ucuzdur.',
+      ],
+      phrases: ['assertiveness', 'confirmation bias', 'rejected takeoff', 'clean aircraft concept', 'holdover time'],
+    },
+    {
+      q: 'Kalkış koşusunda bir gösterge sana yanlış görünürse ne yaparsın?',
+      a: [
+        'V1\'den önceyse ve anormallik ciddiyse, SOP\'ye göre "Reject" derim ya da kaptana net olarak bildiririm.',
+        'Durumu somut söylerim: hangi gösterge, ne okuyor, neyle çelişiyor. "Bence bir şey yanlış" yerine "N1 yüzde 80, EPR 2,04 — tutarsız" derim.',
+        'Emin değilsem bile yüksek hızda belirsizlik, kalkışa devam etmek için değil, durdurmak için bir nedendir — V1\'den önce.',
+      ],
+      phrases: ['reject', 'cross-check', 'before V1', 'specific callout'],
+    },
+    {
+      q: 'Bir ekip arkadaşın sana yumuşak bir uyarı yaparsa ne yaparsın?',
+      a: [
+        'Uyarıyı ciddiye alır ve açıkça sorarım: "Neyi görüyorsun? Hangi gösterge?" Böylece belirsiz bir uyarıyı somut bir bilgiye çeviririm.',
+        'Zaman baskısı olsa bile güvenlik önerisini değerlendiririm. Air Florida\'da "Kanatları tekrar kontrol edelim" önerisi geçiştirildi.',
+      ],
+      phrases: ['inquiry', 'speak up culture', 'time pressure'],
+    },
+  ],
+  quiz: [
+    {
+      q: 'Kontrol listesinde "Anti-ice?" sorusuna kaptanın cevabı neydi?',
+      options: ['On', 'Off', 'Checked', 'As required'],
+      answer: 1,
+      why: 'Motor buz önleme kapalı kaldı; Pt2 sensörü buzlandı ve EPR göstergesi yanlış, yüksek okudu.',
+    },
+    {
+      q: 'EPR göstergesi neden yanlış okudu?',
+      options: ['Elektrik arızası', 'Pt2 giriş basıncı sensörü buzlandı', 'Yakıt kirliliği', 'Pilot yanlış ayarladı'],
+      answer: 1,
+      why: 'Giriş sensörü buzlanınca oran olduğundan yüksek göründü: gösterge ≈ 2,04, gerçek ≈ 1,70.',
+    },
+    {
+      q: '"Yes it is, there\'s eighty." Bu cümle hangi yanlılığı gösterir?',
+      options: ['Otorite gradyanı', 'Beklenti / doğrulama yanlılığı', 'Yorgunluk', 'Otomasyon rehaveti'],
+      answer: 1,
+      why: 'Kaptan hızın artmasını itkinin doğru olduğuna kanıt saydı; çelişen göstergeleri göz ardı etti.',
+    },
+    {
+      q: 'Kaptan, öndeki DC-9\'a neden yaklaştı?',
+      options: ['Kuyruğu kısaltmak için', 'Egzozla kanatlardaki karı eritmek için', 'Kulenin talimatıyla', 'Yakıt tasarrufu için'],
+      answer: 1,
+      why: 'Prosedürde olmayan bu uygulama, eriyen karın kanat ve motor girişlerinde yeniden donmasına yol açmış olabilir.',
+    },
+    {
+      q: 'Kalkıştan sonra stick shaker neden çalıştı?',
+      options: ['Hız sensörü arızası', 'Kirli kanat ve düşük itki nedeniyle perdövitese yaklaşma', 'Yanlış flap ayarı', 'Rüzgâr kesmesi'],
+      answer: 1,
+      why: 'Kar/buz kaldırmayı azalttı, itki de yetersizdi. Uyarı çarpışmaya kadar sürdü.',
+    },
+    {
+      q: 'Kazada kaç kişi hayatını kaybetti?',
+      options: ['74', '78', '79', '83'],
+      answer: 1,
+      why: 'Uçakta 74 kişi ve köprüde 4 sürücü: toplam 78. Uçaktaki 79 kişiden 5\'i kurtuldu.',
+    },
+  ],
+  sources: [
+    {
+      title: 'Aircraft Accident Report: Air Florida, Inc., Boeing 737-222, N62AF, Collision with 14th Street Bridge, Near Washington National Airport, Washington, D.C., January 13, 1982 (NTSB-AAR-82-8)',
+      publisher: 'National Transportation Safety Board (ABD)',
+      year: '1982',
+      note: 'Resmî kaza raporu: olası neden, CVR alıntıları, EPR analizi ve tavsiyeler.',
+    },
+    {
+      title: 'Resource Management on the Flightdeck (NASA CP-2120)',
+      publisher: 'NASA Ames Research Center',
+      year: '1980',
+      note: 'CRM kavramının doğuşu; iddialı iletişim ve ekip kararları.',
+    },
+  ],
+  photos: [],
+}
