@@ -5,6 +5,11 @@ name: Sesleri üret
 
 on:
   workflow_dispatch:
+    inputs:
+      stories:
+        description: "Seslendirilecek kazalar, virgülle (tenerife, eastern-401, united-173, air-florida-90). Boş = hepsi"
+        required: false
+        default: tenerife
 
 permissions:
   contents: write
@@ -36,6 +41,7 @@ jobs:
       - name: Sesleri üret
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          STORIES: ${{ inputs.stories }}
         run: node --experimental-strip-types scripts/generate-voices.mjs
 
       - name: Sesleri commit'le

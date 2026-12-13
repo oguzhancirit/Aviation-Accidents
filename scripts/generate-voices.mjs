@@ -24,7 +24,14 @@ const MODEL = process.env.ELEVENLABS_MODEL || 'eleven_flash_v2_5'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'public', 'audio')
 const voicesFile = join(root, 'scripts', 'voices.json')
-const stories = [tenerife, eastern401, united173, airflorida90]
+const allStories = [tenerife, eastern401, united173, airflorida90]
+// STORIES=tenerife,united-173 gibi verilirse yalnızca o kazalar seslendirilir (boş = hepsi)
+const only = (process.env.STORIES ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+const stories = only.length ? allStories.filter((s) => only.includes(s.id)) : allStories
+if (only.length && !stories.length) {
+  console.error(`STORIES içinde bilinen kaza yok. Seçenekler: ${allStories.map((s) => s.id).join(', ')}`)
+  process.exit(1)
+}
 
 /** konuşmacı → ses rolü: anlatıcı, kule/yaklaşma, ya da her uçağın kaptan/yardımcı/mühendis sesi */
 function roleOf(speaker) {
@@ -36,7 +43,14 @@ function roleOf(speaker) {
 async function pickVoices() {
   if (existsSync(voicesFile)) return JSON.parse(readFileSync(voicesFile, 'utf8'))
   const r = await fetch(`${API}/voices`, { headers: { 'xi-api-key': KEY } })
-  if (!r.ok) throw new Error(`Ses listesi alınamadı: ${r.status} ${await r.text()}`)
+  if (!r.ok) {
+    const body = await r.text()
+    if (/invalid_api_key|api_key_id_used|authentication/i.test(body)) {
+      console.error("Anahtar geçersiz. ELEVENLABS_API_KEY secret'ına anahtarın kimliğini değil, oluşturulurken bir kez gösterilen 'sk_' ile başlayan anahtarın kendisini koy.")
+      process.exit(1)
+    }
+    throw new Error(`Ses listesi alınamadı: ${r.status} ${body.slice(0, 300)}`)
+  }
   const listed = (await r.json()).voices ?? []
   // ücretsiz planda API yalnızca hazır (premade) sesleri ve kendi seslerini kullanabilir
   const own = listed.filter((v) => v.category === 'premade' || v.category === 'cloned' || v.category === 'generated')
@@ -45,7 +59,7 @@ async function pickVoices() {
   const pool = male.length ? male : all
   const narrator = all.find((v) => /narrat|documentary|story/i.test(JSON.stringify(v.labels ?? {}))) ?? pool[0]
   const roles = new Set()
-  for (const s of stories) for (const l of s.transcript) if (l.channel !== 'event') roles.add(`${s.id}:${roleOf(l.speaker)}`)
+  for (const s of allStories) for (const l of s.transcript) if (l.channel !== 'event') roles.add(`${s.id}:${roleOf(l.speaker)}`)
   const map = { narrator: narrator.voice_id }
   let i = 0
   for (const r of [...roles].sort()) {
