@@ -29,6 +29,9 @@ class AudioEngine {
   engineFilter: BiquadFilterNode | null = null
   enabled = false
   private noise: AudioBuffer | null = null
+  private brown: AudioBuffer | null = null
+  private duckGain: GainNode | null = null
+  private hum: OscillatorNode[] = []
   private voices: SpeechSynthesisVoice[] = []
   /** üretilmiş ses dosyaları: kaza id → anahtar → dosya yolu (public/audio/manifest.json) */
   private manifest: Record<string, Record<string, string>> = {}
@@ -42,8 +45,13 @@ class AudioEngine {
       this.master.gain.value = 0.9
       this.master.connect(this.ctx.destination)
       this.noise = this.makeNoise(3)
-      this.startStatic()
       this.startEngine()
+      // anlatıcı ya da telsiz konuşurken arka plan sesini kıs
+      setInterval(() => {
+        if (!this.ctx || !this.duckGain) return
+        const talking = this.clips.size > 0 || ('speechSynthesis' in window && speechSynthesis.speaking)
+        this.duckGain.gain.setTargetAtTime(talking ? 0.3 : 1, this.ctx.currentTime, talking ? 0.15 : 0.8)
+      }, 200)
       this.loadVoices()
       fetch('./audio/manifest.json')
         .then((r) => (r.ok ? r.json() : {}))
@@ -75,58 +83,67 @@ class AudioEngine {
     return b
   }
 
-  private startStatic() {
+  /** yumuşak (kahverengi) gürültü: beyaz gürültüden çok daha az tıslar */
+  private makeBrown(sec: number) {
     const ctx = this.ctx!
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.loop = true
-    const bp = ctx.createBiquadFilter()
-    bp.type = 'bandpass'
-    bp.frequency.value = 2200
-    bp.Q.value = 0.7
-    this.staticGain = ctx.createGain()
-    this.staticGain.gain.value = 0.0
-    src.connect(bp).connect(this.staticGain).connect(this.master!)
-    src.start()
+    const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate)
+    const d = b.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < d.length; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02
+      d[i] = last * 3.5
+    }
+    return b
   }
 
+  /** Kokpit ortam sesi: alçak, tonal bir uğultu. Sürekli gürültü yerine itkiyle yükselip alçalır,
+   *  konuşma sırasında kısılır. Telsiz cızırtısı ve hava sesi yok. */
   private startEngine() {
     const ctx = this.ctx!
-    const src = ctx.createBufferSource()
-    src.buffer = this.noise
-    src.loop = true
+    this.duckGain = ctx.createGain()
+    this.duckGain.connect(this.master!)
     this.engineFilter = ctx.createBiquadFilter()
     this.engineFilter.type = 'lowpass'
-    this.engineFilter.frequency.value = 300
-    const whine = ctx.createOscillator()
-    whine.type = 'sawtooth'
-    whine.frequency.value = 180
-    const wg = ctx.createGain()
-    wg.gain.value = 0.02
+    this.engineFilter.frequency.value = 220
+    this.engineFilter.Q.value = 0.3
     this.engineGain = ctx.createGain()
     this.engineGain.gain.value = 0
-    src.connect(this.engineFilter).connect(this.engineGain)
-    whine.connect(wg).connect(this.engineFilter)
-    this.engineGain.connect(this.master!)
-    src.start()
-    whine.start()
-    ;(this as unknown as { whine: OscillatorNode }).whine = whine
+    this.engineFilter.connect(this.engineGain).connect(this.duckGain)
+    for (const [f, type, v] of [
+      [58, 'sine', 0.5],
+      [87, 'triangle', 0.18],
+      [116.5, 'sine', 0.22],
+    ] as const) {
+      const o = ctx.createOscillator()
+      o.type = type
+      o.frequency.value = f
+      const g = ctx.createGain()
+      g.gain.value = v
+      o.connect(g).connect(this.engineFilter)
+      o.start()
+      this.hum.push(o)
+    }
+    // hava akışı hissi: yalnızca yüksek itkide, çok alçak ve yumuşak
+    this.brown = this.makeBrown(4)
+    const air = ctx.createBufferSource()
+    air.buffer = this.brown
+    air.loop = true
+    const ag = ctx.createGain()
+    ag.gain.value = 0.35
+    air.connect(ag).connect(this.engineFilter)
+    air.start()
   }
 
-  /** Telsiz kanalı açıkken arka plan cızırtısı */
-  setStatic(level: number) {
-    if (!this.ctx || !this.staticGain) return
-    this.staticGain.gain.setTargetAtTime(level * 0.035, this.ctx.currentTime, 0.2)
-  }
+  /** Eskiden telsiz cızırtısıydı; artık sürekli cızırtı çalınmıyor. */
+  setStatic(_level: number) {}
 
-  /** 0…1 itki; KLM kalkış koşusu */
+  /** 0…1 itki: kokpit uğultusunun seviyesi ve tınısı */
   setEngine(thrust: number, near: boolean) {
     if (!this.ctx || !this.engineGain || !this.engineFilter) return
     const now = this.ctx.currentTime
-    this.engineGain.gain.setTargetAtTime(thrust * (near ? 0.5 : 0.22), now, 0.3)
-    this.engineFilter.frequency.setTargetAtTime(250 + thrust * 1400, now, 0.4)
-    const w = (this as unknown as { whine?: OscillatorNode }).whine
-    w?.frequency.setTargetAtTime(140 + thrust * 260, now, 0.5)
+    this.engineGain.gain.setTargetAtTime(Math.min(thrust, 1) * (near ? 0.16 : 0.07), now, 0.6)
+    this.engineFilter.frequency.setTargetAtTime(160 + thrust * 420, now, 0.8)
+    this.hum.forEach((o, i) => o.frequency.setTargetAtTime([58, 87, 116.5][i] * (1 + thrust * 0.35), now, 1.2))
   }
 
   /** Bas-konuş patlaması (squelch tail) */
@@ -154,8 +171,8 @@ class AudioEngine {
     const t = ctx.currentTime
     const g = ctx.createGain()
     g.gain.setValueAtTime(0, t)
-    g.gain.linearRampToValueAtTime(0.16, t + 0.08)
-    g.gain.setValueAtTime(0.16, t + sec - 0.2)
+    g.gain.linearRampToValueAtTime(0.1, t + 0.08)
+    g.gain.setValueAtTime(0.1, t + sec - 0.2)
     g.gain.linearRampToValueAtTime(0, t + sec)
     const bp = ctx.createBiquadFilter()
     bp.type = 'bandpass'
@@ -176,12 +193,6 @@ class AudioEngine {
       o.start(t)
       o.stop(t + sec)
     }
-    const n = ctx.createBufferSource()
-    n.buffer = this.noise
-    const ng = ctx.createGain()
-    ng.gain.value = 0.5
-    n.connect(ng).connect(bp)
-    n.start(t, 0, sec)
     bp.connect(g).connect(this.master!)
   }
 
@@ -363,9 +374,7 @@ class AudioEngine {
     if (!this.enabled || line.channel === 'event') return
     const url = this.manifest[storyId]?.[`${line.speaker}|${line.text}`]
     if (url) {
-      const radio = line.channel === 'radio'
-      if (radio) this.squelch(0.09, 0.2)
-      this.clip(url, radio, radio ? () => this.squelch(0.22, 0.3) : undefined)
+      this.clip(url, line.channel === 'radio')
       return
     }
     if (!('speechSynthesis' in window)) return
@@ -379,11 +388,6 @@ class AudioEngine {
     u.pitch = pref.pitch
     u.rate = pref.rate
     u.volume = line.channel === 'radio' ? 0.85 : 1
-    const radio = line.channel === 'radio'
-    if (radio) {
-      this.squelch(0.09, 0.2)
-      u.onend = () => this.squelch(0.22, 0.3)
-    }
     speechSynthesis.speak(u)
   }
 
