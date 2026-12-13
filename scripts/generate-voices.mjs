@@ -1,5 +1,7 @@
 // Anlatıcı ve CVR/ATC seslerini ElevenLabs ile üretir: public/audio/<kaza>/*.mp3 + public/audio/manifest.json
-// Kullanım:  ELEVENLABS_API_KEY=... npm run voices
+// Kullanım:  ELEVENLABS_API_KEY=... npm run voices   (ya da GitHub'da Actions → "Sesleri üret")
+// Varsayılan model en ucuz doğal model olan eleven_flash_v2_5; ELEVENLABS_MODEL ile değiştirilebilir.
+// Kota biterse yeniden denemez: o ana kadar üretilenleri kaydeder ve açık bir mesajla durur (çıkış kodu 0).
 // Ses seçimi scripts/voices.json'da tutulur; ilk çalıştırmada hesabındaki seslerden otomatik seçilip yazılır,
 // istersen dosyadaki voice_id'leri değiştirip tekrar çalıştır (var olan mp3'ler atlanır; yeniden üretmek için dosyayı sil).
 import { createHash } from 'node:crypto'
@@ -18,7 +20,7 @@ if (!KEY) {
   process.exit(1)
 }
 const API = 'https://api.elevenlabs.io/v1'
-const MODEL = process.env.ELEVENLABS_MODEL || 'eleven_multilingual_v2'
+const MODEL = process.env.ELEVENLABS_MODEL || 'eleven_flash_v2_5'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const outDir = join(root, 'public', 'audio')
 const voicesFile = join(root, 'scripts', 'voices.json')
@@ -35,7 +37,10 @@ async function pickVoices() {
   if (existsSync(voicesFile)) return JSON.parse(readFileSync(voicesFile, 'utf8'))
   const r = await fetch(`${API}/voices`, { headers: { 'xi-api-key': KEY } })
   if (!r.ok) throw new Error(`Ses listesi alınamadı: ${r.status} ${await r.text()}`)
-  const all = (await r.json()).voices ?? []
+  const listed = (await r.json()).voices ?? []
+  // ücretsiz planda API yalnızca hazır (premade) sesleri ve kendi seslerini kullanabilir
+  const own = listed.filter((v) => v.category === 'premade' || v.category === 'cloned' || v.category === 'generated')
+  const all = own.length ? own : listed
   const male = all.filter((v) => (v.labels?.gender ?? '').toLowerCase() === 'male')
   const pool = male.length ? male : all
   const narrator = all.find((v) => /narrat|documentary|story/i.test(JSON.stringify(v.labels ?? {}))) ?? pool[0]
@@ -53,17 +58,46 @@ async function pickVoices() {
   return map
 }
 
+class QuotaError extends Error {}
+const QUOTA = /quota_exceeded|insufficient|credits|character_limit|payment_required|paid_plan_required|exceeds your quota/i
+
 async function tts(voiceId, text, file) {
   const r = await fetch(`${API}/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
     body: JSON.stringify({ text, model_id: MODEL, voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.25 } }),
   })
-  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`)
+  if (!r.ok) {
+    const body = await r.text()
+    if (r.status === 402 || ((r.status === 401 || r.status === 403 || r.status === 429) && QUOTA.test(body)))
+      throw new QuotaError(`${r.status} ${body.slice(0, 300)}`)
+    throw new Error(`${r.status} ${body.slice(0, 300)}`)
+  }
   writeFileSync(file, Buffer.from(await r.arrayBuffer()))
 }
 
+/** kalan karakter hakkı; anahtarın bu izni yoksa null (o zaman yalnızca hata yanıtına bakılır) */
+async function remainingChars() {
+  try {
+    const r = await fetch(`${API}/user/subscription`, { headers: { 'xi-api-key': KEY } })
+    if (!r.ok) return null
+    const j = await r.json()
+    if (typeof j.character_limit !== 'number' || typeof j.character_count !== 'number') return null
+    console.log(`Plan: ${j.tier ?? '?'} · kalan hak ≈ ${j.character_limit - j.character_count} karakter`)
+    return j.character_limit - j.character_count
+  } catch {
+    return null
+  }
+}
+
+function summary(lines) {
+  const f = process.env.GITHUB_STEP_SUMMARY
+  if (f) writeFileSync(f, lines.join('\n') + '\n', { flag: 'a' })
+}
+
 const voices = await pickVoices()
+let budget = await remainingChars()
+let stopped = ''
 const manifest = existsSync(join(outDir, 'manifest.json')) ? JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')) : {}
 let made = 0
 let chars = 0
@@ -83,16 +117,39 @@ for (const s of stories) {
     jobs.push({ key, name, voice: voices[`${s.id}:${roleOf(l.speaker)}`] ?? voices.narrator, text: l.text.replace(/—|…/g, ', ') })
   }
   for (const j of jobs) {
+    if (stopped) break
     const file = join(dir, j.name)
     if (!existsSync(file)) {
+      if (budget !== null && j.text.length > budget) {
+        stopped = `Karakter hakkı kalan seslere yetmiyor (kalan ≈ ${budget}).`
+        break
+      }
       process.stdout.write(`${s.id}/${j.name} … `)
-      await tts(j.voice, j.text, file)
+      try {
+        await tts(j.voice, j.text, file)
+      } catch (e) {
+        if (e instanceof QuotaError) {
+          stopped = `ElevenLabs kotayı/planı reddetti: ${e.message}`
+          console.log('durdu')
+          break
+        }
+        throw e
+      }
       made++
       chars += j.text.length
+      if (budget !== null) budget -= j.text.length
       console.log('tamam')
     }
     m[j.key] = `./audio/${s.id}/${j.name}`
   }
+  if (!Object.keys(m).length) delete manifest[s.id]
 }
 writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n')
-console.log(`Bitti: ${made} yeni dosya, ${chars} karakter. manifest.json güncellendi.`)
+const done = `${made} yeni dosya, ${chars} karakter. manifest.json güncellendi.`
+if (stopped) {
+  console.log(`\nDURDU: ${stopped}\nÜretilenler kaydedildi (${done}). Kalanlar, hak yenilenince aynı iş tekrar çalıştırılınca tamamlanır; var olan sesler yeniden üretilmez.`)
+  summary([`### Sesler kısmen üretildi`, stopped, `${done} Kalanlar hak yenilenince tekrar çalıştırılınca üretilir.`])
+} else {
+  console.log(`Bitti: ${done}`)
+  summary([`### Sesler üretildi`, done])
+}

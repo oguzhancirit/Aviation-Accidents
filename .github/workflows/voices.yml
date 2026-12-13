@@ -1,0 +1,52 @@
+# Anlatıcı ve kokpit/ATC seslerini ElevenLabs ile üretir ve bu dala commit'ler.
+# Önce repoda Settings → Secrets and variables → Actions → ELEVENLABS_API_KEY eklenmeli.
+# Elle çalıştırılır: Actions → "Sesleri üret" → Run workflow. Var olan sesler atlanır, kota biterse temiz durur.
+name: Sesleri üret
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voices-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Anahtar kontrolü
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          if [ -z "$ELEVENLABS_API_KEY" ]; then
+            echo "::error::ELEVENLABS_API_KEY adlı repo secret'ı bulunamadı. Settings → Secrets and variables → Actions'tan ekleyip tekrar çalıştır."
+            exit 1
+          fi
+
+      - name: Sesleri üret
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: node --experimental-strip-types scripts/generate-voices.mjs
+
+      - name: Sesleri commit'le
+        if: always()
+        run: |
+          git add public/audio scripts/voices.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Yeni ses yok, commit gerekmiyor."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "ElevenLabs sesleri"
+          git push
