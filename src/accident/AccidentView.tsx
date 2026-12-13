@@ -191,8 +191,13 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
         <SlowMoBadge kit={kit} />
         <SkipBadge />
         <div className="cam-bar">
+          {kit.shots && (
+            <button className={cameraOverride == null ? 'on' : ''} onClick={() => setCameraOverride(null)} title="Kamerayı olaya göre otomatik seçer">
+              Otomatik
+            </button>
+          )}
           {kit.cams.map((c) => (
-            <button key={c.id} className={(cameraOverride ?? camera) === c.id ? 'on' : ''} onClick={() => setCameraOverride(c.id)}>
+            <button key={c.id} className={(kit.shots ? cameraOverride : (cameraOverride ?? camera)) === c.id ? 'on' : ''} onClick={() => setCameraOverride(c.id)}>
               {c.label}
             </button>
           ))}

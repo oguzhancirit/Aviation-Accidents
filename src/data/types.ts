@@ -18,6 +18,8 @@ export type TranscriptLine = {
   tr: string
   note?: string
   overlap?: boolean
+  /** önceki konuşma sürerken söylenmiş (ör. telsiz okunurken kokpit içi): sırayı beklemeden çalar */
+  over?: boolean
   v: Verification
 }
 

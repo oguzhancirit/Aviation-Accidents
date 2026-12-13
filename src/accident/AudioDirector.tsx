@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { audio } from '../lib/audio'
 import { useStore } from '../store'
 import type { Kit } from './kits/types'
+import { nextVoiceAt } from './storyFlow'
 
 /** Zaman çizelgesini dinler; satır ya da olay anı geçildiğinde ses/konuşma tetikler */
 export function useAudioDirector(kit: Kit, on: boolean) {
@@ -33,8 +34,10 @@ export function useAudioDirector(kit: Kit, on: boolean) {
       }
       if (s.speed > 2) return
       for (const l of story.transcript) {
-        if (l.overlap || l.channel === 'event') continue
-        if (crossed(l.t)) audio.speak(l, story.id)
+        if (l.channel === 'event' || !crossed(l.t)) continue
+        // üst üste binen yayınlar ve konuşma sürerken söylenenler hemen çalar; diğerleri sırayla
+        if (l.overlap || l.over) audio.speak(l, story.id, { now: true })
+        else audio.speak(l, story.id, { fit: nextVoiceAt(kit, l.t) - l.t })
       }
     })
     return () => {

@@ -1,4 +1,4 @@
-/** Anlatıcı metinleri: her bölümün başında, sahne donmuşken anlatıcının söylediği kısa hikâye.
+/** Anlatıcı metinleri: her bölümün başında, sahne akarken anlatıcının söylediği kısa hikâye.
  *  Ekrandaki metni okumaz; olayı birinin anlattığı gibi kurar. Ses dosyası varsa (public/audio/manifest.json)
  *  o çalınır, yoksa tarayıcının en doğal Türkçe sesi kullanılır. Anahtar: kaza id → bölüm id. */
 export const NARRATION: Record<string, Record<string, string>> = {
@@ -6,14 +6,10 @@ export const NARRATION: Record<string, Record<string, string>> = {
     bomb: '1977 baharı, bir pazar öğleden sonrası. Las Palmas havalimanında bir bomba patlıyor ve adaya gelen bütün uçaklar, komşu Tenerife\'deki küçük bir havalimanına yönlendiriliyor.',
     congestion: 'Los Rodeos bu kadar kalabalığa hazır değil. Apron doluyor, taksi yolu otoparka dönüyor. İki dev 747, KLM ve Pan Am, burada sıkışıp kalıyor.',
     pressure: 'KLM kaptanı saate bakıyor. Görev süresi dolmak üzere, gecikirse ekip Amsterdam\'a dönemeyebilir. Zaman kazanmak için burada yakıt alıyor; Pan Am ise arkasında beklemek zorunda.',
-    fog: 'Sonra bulut, platoya iniyor. Birkaç dakika içinde kule pisti göremez hale geliyor. Yer radarı yok; kule artık uçakların yerini yalnızca telsizden duyduklarıyla tahmin ediyor.',
-    backtrack: 'KLM, pistin üzerinden sisin içine doğru ilerliyor. Pistin sonuna kadar gidip geri dönecek. Kule, nerede olduğunu soruyor.',
-    third: 'Hemen arkasından Pan Am geliyor. Ona soldaki üçüncü çıkıştan pisti terk etmesi söyleniyor. Ama kulenin sesi telsizde net değil; kokpitte birinci mi üçüncü mü diye tartışma başlıyor.',
-    ready: 'KLM pistin başında dönüyor ve burnunu sisin içine çeviriyor. Kaptan gaz kollarına uzanıyor. Yardımcı pilot onu durduruyor: henüz rota müsaadesi yok.',
-    nowattakeoff: 'Müsaade geliyor ve yardımcı pilot okumaya başlıyor. Ama cümlesi bitmeden kaptan frenleri bırakıyor. Telsize son giden söz, iki anlama gelebilecek bir cümle.',
-    heterodyne: 'İşte en kritik saniyeler. Kule "bekleyin" diyor, aynı anda Pan Am "hâlâ pistteyiz" diyor. İki yayın üst üste biniyor ve KLM kokpitinde yalnızca bir ıslık duyuluyor.',
-    notclear: 'KLM hızlanırken uçuş mühendisi tereddüt ediyor: Pan Am pistten çıkmadı mı? Kaptan kesin bir sesle cevap veriyor. Kimse ikinci kez sormuyor.',
-    impact: 'Pan Am kokpitinde sisin içinden iki iniş farı beliriyor. Kaptan tam gaz verip sola kırıyor. KLM kalkmaya çalışıyor, ama yetmiyor.',
+    fog: "Saatler geçiyor. Las Palmas yeniden açılınca kalkışlar başlayacak, ama tam o sırada bulut platoya iniyor. Kuleden bakınca pist sisin içinde kayboluyor. Yer radarı yok; kule uçakları artık yalnızca telsizden takip edebiliyor.",
+    backtrack: "Önce KLM yola çıkıyor. Apron tıkalı olduğu için taksi yolu kullanılamıyor; kule KLM'yi pistin üzerinden, sisin içinden pistin sonuna kadar ilerletiyor. Orada geri dönüp kalkışa hazırlanacak. Pan Am arkada sırasını bekliyor.",
+    third: "Birkaç dakika sonra Pan Am de piste giriyor ve aynı yoldan KLM'nin arkasından ilerliyor. Kule ona pisti soldaki üçüncü çıkıştan terk etmesini söylüyor. Ama yayın net değil ve kokpit emin olamıyor: birinci mi dedi, üçüncü mü?",
+    ready: "KLM pistin sonuna varıyor ve yavaşça yüz seksen derece dönüyor. Pan Am hâlâ pistin üzerinde, sisin içinde üçüncü çıkışı arıyor.",
     why: 'Beş yüz seksen üç kişi hayatını kaybediyor. Havacılık tarihinin en ağır kazası. Ve bu kaza, kokpitte kimsenin itiraz edemediği bir sistemin bedelini ödetiyor.',
   },
   'eastern-401': {
@@ -53,4 +49,26 @@ export const NARRATION: Record<string, Record<string, string>> = {
     rescue: 'Uçak buzlu nehre gömülüyor. Kuyrukta altı kişi tutunuyor. Helikopter geldiğinde, yolculardan biri halatı defalarca başkalarına uzatıyor.',
     why: 'Yardımcı pilot haklıydı ve bunu söyledi. Ama yeterince açık söylemedi ve kimse dinlemedi. CRM\'in öğrettiği şey tam olarak budur.',
   },
+}
+
+/** Ara anlatımlar: sahne akarken, konuşma olmayan uzun aralıklarda ne olduğunu anlatır.
+ *  at: sim saniyesi; bu an geçilince çalar. Anahtar: kaza id → liste. */
+export const NARRATION_BEATS: Record<string, { id: string; at: number; text: string }[]> = {
+  tenerife: [
+    {
+      id: 'fogwait',
+      at: 388,
+      text: 'Sis o kadar yoğun ki iki uçak birbirini göremiyor, kule de ikisini göremiyor. KLM pistin sonuna doğru ilerlemeyi sürdürüyor; kule nerede olduğunu ancak telsizden sorarak öğrenebiliyor.',
+    },
+    {
+      id: 'c3miss',
+      at: 563,
+      text: 'Pan Am üçüncü çıkışa geliyor. Ama bir yedi yüz kırk yedi için bu dönüş çok keskin ve ekip pistte ilerlemeye devam ediyor. Pistin öbür ucunda KLM kalkış yönüne dönmüş; kaptan gaz kollarını itmeye başlıyor.',
+    },
+    {
+      id: 'aftermath',
+      at: 651,
+      text: 'Son kırk saniyede neler oldu? Müsaade okunurken KLM kaptanı frenleri bıraktı. Kule "bekleyin" dedi, Pan Am "hâlâ pistteyiz" dedi; iki yayın üst üste bindi ve KLM kokpitinde yalnızca bir ıslık duyuldu. Mühendis sordu, kaptan "evet" dedi ve kimse ikinci kez sormadı.',
+    },
+  ],
 }

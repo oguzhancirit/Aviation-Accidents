@@ -102,6 +102,7 @@ export const tenerifeKit: Kit = {
     { id: 'panamFollow', label: 'Pan Am takip' },
     { id: 'klmCockpit', label: 'KLM kokpit' },
     { id: 'panamCockpit', label: 'Pan Am kokpit' },
+    { id: 'c3', label: 'C-3 çıkışı' },
   ],
   labels,
   Hud,
@@ -128,5 +129,25 @@ export const tenerifeKit: Kit = {
   cues: [
     { t: overlap, kind: 'heterodyne', dur: 3.6 },
     { t: IMPACT_T, kind: 'impact' },
+  ],
+  // otomatik kamera: her an, o sırada olayın geçtiği yer
+  shots: [
+    [0, 'tower'], // sis kuleden: pist kayboluyor
+    [150, 'klmFollow'], // KLM piste giriyor, backtrack
+    [320, 'panamFollow'], // Pan Am yola çıkıyor
+    [376, 'panamCockpit'], // "Third, he said" / "I think he said first"
+    [388, 'klmFollow'], // KLM sisin içinde pistin sonuna ilerliyor
+    [455, 'tower'], // kule KLM'nin yerini soruyor
+    [476, 'panamFollow'], // Pan Am "üçüncü" çıkışı teyit ediyor
+    [488, 'klmFollow'], // KLM pistin sonunda 180° dönüyor
+    [558, 'c3'], // Pan Am C-3'ü geçiyor
+    [578, 'klmCockpit'], // "Wait a minute…", müsaade, frenler bırakılıyor
+    [614, 'klmFollow'], // KLM kalkış koşusunda
+    [619, 'tower'], // iki yayın üst üste: ıslık
+    [625, 'panamFollow'], // Pan Am hâlâ pistte
+    [631, 'klmCockpit'], // "Is he not clear?"
+    [638, 'panamCockpit'], // sisin içinden iniş farları
+    [646, 'impact'],
+    [656, 'overview'],
   ],
 }

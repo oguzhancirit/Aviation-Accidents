@@ -12,6 +12,7 @@ import Boeing747, { KLM_LIVERY, PANAM_LIVERY } from './Boeing747'
 import Environment3D, { cloudTexture } from './Environment3D'
 import { LabelProjector, type Label3D } from './labels'
 import { IMPACT_T, klmState, panamState, visibility, type AcState } from './paths'
+import { audio } from '../lib/audio'
 
 export const STATIC: Partial<Record<CameraPreset, { pos: [number, number, number]; target: [number, number, number]; fov?: number }>> = {
   top: { pos: [700, 1150, 1650], target: [1750, 0, -180] },
@@ -475,7 +476,8 @@ function Clock() {
     const slow = s.speed === 1 && s.simT > IMPACT_T - 7 && s.simT < IMPACT_T + 3 ? 0.5 : 1
     let rate = s.speed * slow
     // boş süre: aralığın ortası ≈ 5 saniyede geçilir (SceneShell ile aynı kural)
-    const gap = s.gaps.find(([a, b]) => s.simT >= a + 2 && s.simT < b - 2)
+    // anlatıcı konuşurken sahne gerçek hızda akar; boş süre ancak anlatım bitince hızlı geçilir
+    const gap = audio.narrating() ? undefined : s.gaps.find(([a, b]) => s.simT >= a + 2 && s.simT < b - 2)
     if (gap) rate = Math.max(rate, (gap[1] - gap[0] - 4) / 5)
     let t = s.simT + Math.min(dt, 0.1) * rate
     if (gap && t > gap[1] - 2) t = gap[1] - 2

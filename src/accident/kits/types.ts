@@ -27,6 +27,8 @@ export type Kit = {
   tlLabels: { t: number; label: string; red?: boolean }[]
   audio: (t: number, cam: string) => AudioState
   cues: Cue[]
+  /** otomatik kamera yönetmeni: [sim saniyesi, kamera] — kullanıcı kamera seçmedikçe uygulanır */
+  shots?: [number, string][]
 }
 
 export const hms = (h: number, m: number, s = 0) => h * 3600 + m * 60 + s

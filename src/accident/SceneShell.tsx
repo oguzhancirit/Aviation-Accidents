@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import ViewOffset from '../lib/ViewOffset'
 import { useStore } from '../store'
 import { LabelProjector, type Label3D } from './labels'
+import { audio } from '../lib/audio'
 
 export type V3 = [number, number, number]
 export type StaticCam = { pos: V3; target: V3; fov?: number }
@@ -84,7 +85,8 @@ function Clock({ end, slowMo }: { end: number; slowMo?: [number, number] }) {
     const slow = slowMo && s.speed === 1 && s.simT > slowMo[0] && s.simT < slowMo[1] ? 0.5 : 1
     let rate = s.speed * slow
     // boş süre: aralığın ortası ≈ 5 saniyede geçilir, kenarlarda 2 sn normal hız
-    const gap = s.gaps.find(([a, b]) => s.simT >= a + 2 && s.simT < b - 2)
+    // anlatıcı konuşurken sahne gerçek hızda akar; boş süre ancak anlatım bitince hızlı geçilir
+    const gap = audio.narrating() ? undefined : s.gaps.find(([a, b]) => s.simT >= a + 2 && s.simT < b - 2)
     if (gap) rate = Math.max(rate, (gap[1] - gap[0] - 4) / 5)
     let t = s.simT + Math.min(dt, 0.1) * rate
     if (gap && t > gap[1] - 2) t = gap[1] - 2

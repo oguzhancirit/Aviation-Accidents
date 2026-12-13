@@ -114,6 +114,7 @@ const transcript: TranscriptLine[] = [
   ),
   L('17:06:12', 'KLM-CAPT', 'We gaan… check thrust.', 'Gidiyoruz… itkiyi kontrol et.', {
     en: "Let's go… check thrust.",
+    over: true,
     note: 'Frenler bırakılır, kalkış koşusu başlar.',
   }),
   L('17:06:18', 'TWR', 'OK.', 'Tamam.', {
@@ -260,7 +261,7 @@ export const tenerife: AccidentStory = {
       title: 'Zaman baskısı ve yakıt kararı',
       clock: '≈ 16:00 – 16:56',
       start: 0,
-      end: 60,
+      end: 0,
       camera: 'apron',
       body: [
         'KLM ekibi bir sorunla karşı karşıyadır: Hollanda\'da kısa süre önce sıkılaştırılan uçuş görev süresi sınırlamaları (FDTL). Kurallar aşılırsa kaptanın kişisel hukuki sorumluluğu doğabilir ve ekip, Las Palmas\'tan Amsterdam\'a dönüşü yasal sürede yapamayabilirdi. Gecikme otel, yolcu ve uçak planlaması demekti.',
@@ -284,7 +285,7 @@ export const tenerife: AccidentStory = {
       title: 'Sis çöküyor',
       clock: '16:56 – 17:00',
       start: 0,
-      end: 240,
+      end: 150,
       camera: 'tower',
       body: [
         'Uçaklar taksiye başladığında görüş hızla düşer. Kuleden pist ve uçaklar görülmez. Meydanda yer hareket radarı (ground radar) yoktur. Kule trafiğin yerini yalnızca pilotların telsiz bildirimlerinden çıkarabilir.',
@@ -302,8 +303,8 @@ export const tenerife: AccidentStory = {
       id: 'backtrack',
       title: 'KLM pist üzerinde: backtrack',
       clock: '16:58 – 17:05',
-      start: 120,
-      end: 545,
+      start: 150,
+      end: 320,
       camera: 'klmFollow',
       body: [
         'KLM\'ye pist üzerinde taksi yapması, pistin sonunda 180 derece dönmesi ve ATC müsaadesi için hazır olduğunda bildirmesi söylenir. KLM, pist 30\'un başına doğru sisin içinde ilerler.',
@@ -316,9 +317,9 @@ export const tenerife: AccidentStory = {
       id: 'third',
       title: 'Pan Am ve "üçüncü çıkış"',
       clock: '17:02 – 17:05',
-      start: T('17:01:50'),
-      end: T('17:05:40'),
-      camera: 'c3',
+      start: 320,
+      end: T('17:04:08'),
+      camera: 'panamFollow',
       body: [
         'Pan Am de pistte KLM\'nin arkasından taksi yapacak, ancak pisti "solundaki üçüncü çıkıştan" (C-3) terk edecektir. Kulenin aksanlı İngilizcesi kokpitte "first" (birinci) mi "third" (üçüncü) mü olduğu konusunda tartışma yaratır; ekip teyit ister.',
         'C-3 çıkışı geriye doğru keskin açılıdır: bir 747\'in pistten çıkmak için yaklaşık 148°\'lik bir dönüş, ardından paralel taksi yoluna girmek için ikinci keskin bir dönüş yapması gerekir. ALPA\'nın insan faktörleri raporu bu manevranın 747 için pratikte çok zor olduğunu vurgular. C-4 ise ileri açılıdır ve dönüşü kolaydır.',
@@ -339,7 +340,7 @@ export const tenerife: AccidentStory = {
       id: 'ready',
       title: '"Wait a minute, we don\'t have an ATC clearance"',
       clock: '17:05:28 – 17:05:53',
-      start: T('17:05:20'),
+      start: T('17:04:08'),
       end: T('17:05:56'),
       camera: 'klmCockpit',
       body: [

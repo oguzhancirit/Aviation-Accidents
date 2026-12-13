@@ -5,10 +5,10 @@
 // Ses seçimi scripts/voices.json'da tutulur; ilk çalıştırmada hesabındaki seslerden otomatik seçilip yazılır,
 // istersen dosyadaki voice_id'leri değiştirip tekrar çalıştır (var olan mp3'ler atlanır; yeniden üretmek için dosyayı sil).
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { NARRATION } from '../src/data/narration.ts'
+import { NARRATION, NARRATION_BEATS } from '../src/data/narration.ts'
 import { tenerife } from '../src/data/tenerife.ts'
 import { eastern401 } from '../src/data/eastern401.ts'
 import { united173 } from '../src/data/united173.ts'
@@ -145,25 +145,30 @@ let chars = 0
 for (const s of stories) {
   const dir = join(outDir, s.id)
   mkdirSync(dir, { recursive: true })
-  const m = (manifest[s.id] ??= {})
+  // manifest her seferinde yeniden kurulur: metni değişen ya da kaldırılan seslerin kaydı kalmaz
+  const m = (manifest[s.id] = {})
+  const h = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12)
   const jobs = []
+  // anlatım dosya adına metnin özeti girer: metin değişirse yalnızca o ses yeniden üretilir
   for (const c of s.chapters) {
     const text = NARRATION[s.id]?.[c.id]
-    if (text) jobs.push({ key: `narr|${c.id}`, name: `narr-${c.id}.mp3`, role: 'narrator', text })
+    if (text) jobs.push({ key: `narr|${c.id}`, name: `narr-${c.id}-${h(text)}.mp3`, role: 'narrator', text })
   }
+  for (const b of NARRATION_BEATS[s.id] ?? [])
+    jobs.push({ key: `beat|${b.id}`, name: `beat-${b.id}-${h(b.text)}.mp3`, role: 'narrator', text: b.text })
   for (const l of s.transcript) {
     if (l.channel === 'event') continue
-    const key = `${l.speaker}|${l.text}`
-    const name = `line-${createHash('sha1').update(key).digest('hex').slice(0, 12)}.mp3`
-    jobs.push({ key, name, role: `${s.id}:${roleOf(l.speaker)}`, text: l.text.replace(/—|…/g, ', ') })
+    // Hollandaca satırlar İngilizce çevirisiyle seslendirilir
+    const spoken = l.en ?? l.text
+    const key = `${l.speaker}|${spoken}`
+    jobs.push({ key, name: `line-${h(key)}.mp3`, role: `${s.id}:${roleOf(l.speaker)}`, text: spoken.replace(/\s*\([^)]*\)/g, '').replace(/—|…/g, ', ') })
   }
   for (const j of jobs) {
-    if (stopped) break
     const file = join(dir, j.name)
-    if (!existsSync(file)) {
+    if (!existsSync(file) && !stopped) {
       if (budget !== null && j.text.length > budget) {
         stopped = `Karakter hakkı kalan seslere yetmiyor (kalan ≈ ${budget}).`
-        break
+        continue
       }
       process.stdout.write(`${s.id}/${j.name} … `)
       try {
@@ -187,7 +192,7 @@ for (const s of stories) {
         if (e instanceof QuotaError) {
           stopped = `ElevenLabs isteği reddetti: ${e.message}`
           console.log('durdu')
-          break
+          continue
         }
         throw e
       }
@@ -196,7 +201,12 @@ for (const s of stories) {
       if (budget !== null) budget -= j.text.length
       console.log('tamam')
     }
-    m[j.key] = `./audio/${s.id}/${j.name}`
+    if (existsSync(file)) m[j.key] = `./audio/${s.id}/${j.name}`
+  }
+  // artık kullanılmayan ses dosyalarını sil (durduysa silme: kalanlar sonra üretilecek)
+  if (!stopped) {
+    const keep = new Set(jobs.map((j) => j.name))
+    for (const f of readdirSync(dir)) if (f.endsWith('.mp3') && !keep.has(f)) unlinkSync(join(dir, f))
   }
   if (!Object.keys(m).length) delete manifest[s.id]
 }

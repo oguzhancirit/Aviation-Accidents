@@ -10,10 +10,10 @@ type VoicePref = { langs: string[]; pitch: number; rate: number }
 
 const VOICES: Record<string, VoicePref> = {
   TWR: { langs: ['es-ES', 'es-MX', 'es', 'en-GB'], pitch: 0.95, rate: 0.98 },
-  'KLM-RT': { langs: ['nl-NL', 'nl', 'en-GB'], pitch: 1.0, rate: 1.08 },
-  'KLM-CAPT': { langs: ['nl-NL', 'nl', 'en-GB'], pitch: 0.85, rate: 1.05 },
-  'KLM-FO': { langs: ['nl-NL', 'nl', 'en-GB'], pitch: 1.05, rate: 1.1 },
-  'KLM-FE': { langs: ['nl-NL', 'nl', 'en-GB'], pitch: 0.95, rate: 1.0 },
+  'KLM-RT': { langs: ['en-GB', 'en'], pitch: 1.0, rate: 1.08 },
+  'KLM-CAPT': { langs: ['en-GB', 'en'], pitch: 0.85, rate: 1.05 },
+  'KLM-FO': { langs: ['en-GB', 'en'], pitch: 1.05, rate: 1.1 },
+  'KLM-FE': { langs: ['en-GB', 'en'], pitch: 0.95, rate: 1.0 },
   'PAA-RT': { langs: ['en-US'], pitch: 1.0, rate: 1.05 },
   'PAA-CAPT': { langs: ['en-US'], pitch: 0.85, rate: 1.1 },
   'PAA-FO': { langs: ['en-US'], pitch: 1.05, rate: 1.2 },
@@ -49,7 +49,7 @@ class AudioEngine {
       // anlatıcı ya da telsiz konuşurken arka plan sesini kıs
       setInterval(() => {
         if (!this.ctx || !this.duckGain) return
-        const talking = this.clips.size > 0 || ('speechSynthesis' in window && speechSynthesis.speaking)
+        const talking = this.current != null || this.clips.size > 0
         this.duckGain.gain.setTargetAtTime(talking ? 0.3 : 1, this.ctx.currentTime, talking ? 0.15 : 0.8)
       }, 200)
       this.loadVoices()
@@ -295,10 +295,13 @@ class AudioEngine {
     return undefined
   }
 
-  private clip(url: string, radio: boolean, onEnd?: () => void) {
+  private clip(url: string, radio: boolean, onEnd?: () => void, fit?: number) {
     const el = new Audio(url)
     this.clips.add(el)
+    let ended = false
     const done = () => {
+      if (ended) return
+      ended = true
       this.clips.delete(el)
       onEnd?.()
     }
@@ -313,89 +316,142 @@ class AudioEngine {
       lp.frequency.value = 3000
       src.connect(hp).connect(lp).connect(this.master)
     }
+    // kayıt, bir sonraki satıra kadar sığmıyorsa en çok %30 hızlandır (gerçek konuşma temposuna yaklaşır)
+    if (fit && fit > 0)
+      el.onloadedmetadata = () => {
+        if (isFinite(el.duration) && el.duration > fit) el.playbackRate = Math.min(1.3, el.duration / fit)
+      }
     el.onended = done
     el.onerror = done
     el.play().catch(done)
     return el
   }
 
-  /** anlatıcı: bölüm başında hikâyeyi anlatır; bitince onDone. Geri dönen fonksiyon anlatımı keser. */
-  narrate(storyId: string, chapterId: string, text: string, onDone: () => void): () => void {
-    let finished = false
-    const finish = () => {
-      if (finished) return
-      finished = true
-      clearTimeout(safety)
-      onDone()
+  // ---- konuşma kuyruğu: anlatıcı ve konuşmalar sırayla, asla üst üste değil ----
+  private queue: Speech[] = []
+  private current: { item: Speech; cancel: () => void } | null = null
+  /** ses kapalıyken anlatım süresi (sahne yine anlatım temposunda akar) */
+  private silentUntil = 0
+
+  /** konuşma ya da anlatım sürüyor ya da sırada bekliyor mu */
+  busy() {
+    return this.current != null || this.queue.length > 0 || this.clips.size > 0 || performance.now() < this.silentUntil
+  }
+
+  /** şu an anlatıcı mı konuşuyor (sahne bu sırada hızlandırılmaz) */
+  narrating() {
+    return this.current?.item.kind === 'narr' || this.queue.some((q) => q.kind === 'narr') || performance.now() < this.silentUntil
+  }
+
+  private pump() {
+    if (this.current || !this.queue.length) return
+    const item = this.queue.shift()!
+    const next = () => {
+      if (this.current?.item !== item) return
+      this.current = null
+      this.pump()
     }
-    // ses kapalıysa ya da konuşma takılırsa: metin uzunluğuna göre bekle
-    const est = Math.min(Math.max(text.length * 70, 3500), 16000)
-    let safety = setTimeout(finish, this.enabled ? est + 6000 : est)
-    if (!this.enabled) return () => ((finished = true), clearTimeout(safety))
-    const url = this.manifest[storyId]?.['narr|' + chapterId]
-    if (url) {
-      const el = this.clip(url, false, finish)
-      return () => {
-        finished = true
+    // takılırsa kuyruğu kilitlemesin (duraklatılmışken beklemeye devam eder)
+    const limit = Math.min(Math.max(item.text.length * 90, 4000), 30000)
+    let safety = 0
+    const watchdog = () => {
+      if (this.paused) safety = window.setTimeout(watchdog, 1000)
+      else {
+        this.current?.cancel()
+        next()
+      }
+    }
+    safety = window.setTimeout(watchdog, limit)
+    const finish = () => {
+      clearTimeout(safety)
+      next()
+    }
+    let cancel = () => clearTimeout(safety)
+    if (item.url) {
+      const el = this.clip(item.url, item.radio, finish, item.fit)
+      cancel = () => {
         clearTimeout(safety)
+        el.onended = el.onerror = null
         el.pause()
         this.clips.delete(el)
       }
+    } else if ('speechSynthesis' in window) {
+      const u = new SpeechSynthesisUtterance(item.text.replace(/—|…/g, ', '))
+      const pref = item.kind === 'narr' ? { langs: ['tr-TR', 'tr'], pitch: 1, rate: 1 } : this.prefFor(item.speaker ?? 'EVENT')
+      const v = this.pickVoice(pref.langs)
+      if (v) {
+        u.voice = v
+        u.lang = v.lang
+      } else u.lang = pref.langs[0]
+      u.pitch = pref.pitch
+      u.rate = pref.rate
+      u.volume = item.radio ? 0.85 : 1
+      u.onend = finish
+      u.onerror = finish
+      speechSynthesis.speak(u)
+      cancel = () => {
+        clearTimeout(safety)
+        u.onend = u.onerror = null
+        speechSynthesis.cancel()
+      }
+    } else {
+      setTimeout(finish, 0)
     }
-    if (!('speechSynthesis' in window)) return () => ((finished = true), clearTimeout(safety))
-    const u = new SpeechSynthesisUtterance(text)
-    const v = this.pickVoice(['tr-TR', 'tr'])
-    if (v) {
-      u.voice = v
-      u.lang = v.lang
-    } else u.lang = 'tr-TR'
-    u.rate = 1.0
-    u.onend = finish
-    u.onerror = finish
-    speechSynthesis.speak(u)
-    return () => {
-      finished = true
-      clearTimeout(safety)
-      speechSynthesis.cancel()
-    }
+    this.current = { item, cancel }
   }
 
+  /** anlatıcı: sıraya girer; key 'narr|<bölüm>' ya da 'beat|<ara anlatım>' */
+  narrate(storyId: string, key: string, text: string) {
+    if (!this.enabled) {
+      const est = Math.min(Math.max(text.length * 65, 3500), 15000)
+      this.silentUntil = Math.max(this.silentUntil, performance.now()) + est
+      return
+    }
+    this.queue.push({ kind: 'narr', url: this.manifest[storyId]?.[key], text, radio: false })
+    this.pump()
+  }
+
+  private paused = false
+
   pauseSpeech() {
+    this.paused = true
     this.clips.forEach((c) => c.pause())
     if ('speechSynthesis' in window) speechSynthesis.pause()
   }
 
   resumeSpeech() {
+    this.paused = false
     this.clips.forEach((c) => c.play().catch(() => {}))
     if ('speechSynthesis' in window) speechSynthesis.resume()
   }
 
-  speak(line: TranscriptLine, storyId = '') {
+  /** Bir CVR/ATC satırı. Hollandaca satırlar İngilizce çevirisiyle seslendirilir.
+   *  now: üst üste binen yayın (sırayı beklemeden hemen çalar). fit: bir sonraki satıra kalan süre (sn). */
+  speak(line: TranscriptLine, storyId = '', opt: { now?: boolean; fit?: number } = {}) {
     if (!this.enabled || line.channel === 'event') return
-    const url = this.manifest[storyId]?.[`${line.speaker}|${line.text}`]
-    if (url) {
-      this.clip(url, line.channel === 'radio')
+    const text = line.en ?? line.text
+    const url = this.manifest[storyId]?.[`${line.speaker}|${text}`]
+    const radio = line.channel === 'radio'
+    if (opt.now) {
+      if (url) this.clip(url, radio, undefined, opt.fit)
       return
     }
-    if (!('speechSynthesis' in window)) return
-    const pref = this.prefFor(line.speaker)
-    const u = new SpeechSynthesisUtterance(line.text.replace(/—|…/g, ', '))
-    const v = this.pickVoice(pref.langs)
-    if (v) {
-      u.voice = v
-      u.lang = v.lang
-    } else u.lang = pref.langs[0]
-    u.pitch = pref.pitch
-    u.rate = pref.rate
-    u.volume = line.channel === 'radio' ? 0.85 : 1
-    speechSynthesis.speak(u)
+    this.queue.push({ kind: 'line', url, text, radio, fit: opt.fit, speaker: line.speaker })
+    this.pump()
   }
 
   stopSpeech() {
+    this.queue = []
+    const c = this.current
+    this.current = null
+    c?.cancel()
+    this.silentUntil = 0
     this.clips.forEach((c) => c.pause())
     this.clips.clear()
     if ('speechSynthesis' in window) speechSynthesis.cancel()
   }
 }
+
+type Speech = { kind: 'narr' | 'line'; url?: string; text: string; radio: boolean; fit?: number; speaker?: Speaker }
 
 export const audio = new AudioEngine()
