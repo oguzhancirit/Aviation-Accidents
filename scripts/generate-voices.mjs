@@ -45,8 +45,18 @@ async function pickVoices() {
   const r = await fetch(`${API}/voices`, { headers: { 'xi-api-key': KEY } })
   if (!r.ok) {
     const body = await r.text()
-    if (/invalid_api_key|api_key_id_used|authentication/i.test(body)) {
+    let d = {}
+    try { d = JSON.parse(body).detail ?? {} } catch {}
+    if (/api_key_id_used/i.test(body)) {
       console.error("Anahtar geçersiz. ELEVENLABS_API_KEY secret'ına anahtarın kimliğini değil, oluşturulurken bir kez gösterilen 'sk_' ile başlayan anahtarın kendisini koy.")
+      process.exit(1)
+    }
+    if (/missing_permissions|permission/i.test(body)) {
+      console.error(`Anahtarın izni yetmiyor (${r.status} ${d.status ?? ''}): ${d.message ?? ''}\nElevenLabs'te anahtarı düzenleyip en az "Voices: Read" ve "Text to Speech" izinlerini aç.`)
+      process.exit(1)
+    }
+    if (r.status === 401 || /invalid_api_key|authentication/i.test(body)) {
+      console.error(`ElevenLabs anahtarı reddetti (${r.status} ${d.status ?? d.code ?? ''}): ${d.message ?? ''}`)
       process.exit(1)
     }
     throw new Error(`Ses listesi alınamadı: ${r.status} ${body.slice(0, 300)}`)
