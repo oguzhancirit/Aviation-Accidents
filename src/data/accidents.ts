@@ -11,6 +11,9 @@ export const AIRPORTS = {
   MIA: { code: 'MIA', name: 'Miami', lat: 25.79, lon: -80.29 },
   PDX: { code: 'PDX', name: 'Portland', lat: 45.59, lon: -122.6 },
   DCA: { code: 'DCA', name: 'Washington National', lat: 38.85, lon: -77.04 },
+  DEN: { code: 'DEN', name: 'Denver Stapleton', lat: 39.77, lon: -104.88 },
+  TPA: { code: 'TPA', name: 'Tampa', lat: 27.98, lon: -82.53 },
+  FLL: { code: 'FLL', name: 'Fort Lauderdale', lat: 26.07, lon: -80.15 },
 } satisfies Record<string, Airport>
 
 export type FlightLeg = {
@@ -68,8 +71,17 @@ export const ACCIDENTS: Accident[] = [
       },
     ],
     tagline: 'Bir gösterge lambasına odaklanan ekip, alçalmayı fark etmedi.',
-    crmTopics: ['Görev paylaşımı', 'İzleme (monitoring)', 'Dikkat sabitlenmesi'],
-    locked: true,
+    hook: 'Burun takımı aşağıda ve kilitliydi; yanan tek şey bir ampuldü. Üç pilot ampulle uğraşırken otopilot irtifayı bıraktı ve TriStar karanlık bataklığa alçaldı.',
+    keyFacts: [
+      { big: '101', label: 'can kaybı · 75 kişi bataklıkta hayatta kaldı' },
+      { big: '1 ampul', label: 'tek teknik arıza: burun takımı gösterge lambası' },
+      { big: '0,5 sn', label: 'C-akor irtifa uyarısı; kokpitte kimse tepki vermedi' },
+      { big: '900 ft', label: 'kontrolörün ekranında gördüğü irtifa — "işler nasıl gidiyor?"' },
+      { big: '4 dk', label: 'NTSB: ekip son 4 dakikada göstergeleri izlemedi' },
+      { big: 'CFIT', label: 'uçabilir durumdaki uçak araziye uçuruldu' },
+    ],
+    crmTopics: ['Görev paylaşımı', 'İzleme (monitoring)', 'Dikkat sabitlenmesi', 'Otomasyon farkındalığı'],
+    locked: false,
   },
   {
     id: 'tenerife',
@@ -135,7 +147,10 @@ export const ACCIDENTS: Accident[] = [
         aircraft: 'McDonnell Douglas DC-8-61',
         registration: 'N8082U',
         color: '#9be7a8',
-        legs: [{ from: AIRPORTS.JFK, to: AIRPORTS.PDX }],
+        legs: [
+          { from: AIRPORTS.JFK, to: AIRPORTS.DEN },
+          { from: AIRPORTS.DEN, to: AIRPORTS.PDX },
+        ],
       },
     ],
     tagline: 'İniş takımı sorununa odaklanan kaptan yakıtın bittiğini duymadı.',
@@ -158,7 +173,10 @@ export const ACCIDENTS: Accident[] = [
         aircraft: 'Boeing 737-222',
         registration: 'N62AF',
         color: '#ff9b9b',
-        legs: [{ from: AIRPORTS.DCA, to: AIRPORTS.MIA, planned: true }],
+        legs: [
+          { from: AIRPORTS.DCA, to: AIRPORTS.TPA, planned: true },
+          { from: AIRPORTS.TPA, to: AIRPORTS.FLL, planned: true },
+        ],
       },
     ],
     tagline: 'Yardımcı pilotun dört uyarısı yumuşak kaldı; buzlanma göz ardı edildi.',

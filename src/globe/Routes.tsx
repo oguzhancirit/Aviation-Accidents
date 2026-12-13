@@ -165,10 +165,13 @@ export default function Routes({ acc, show }: { acc: Accident; show: boolean }) 
       {airports.map(({ ap, planned }) => (
         <AirportPin key={ap.code} ap={ap} dim={planned} show={show} />
       ))}
-      {acc.flights.map((f) =>
-        f.legs.map((l, i) => {
+      {acc.flights.map((f) => {
+        // uçak simgesi son uçulan ayakta; hiç uçulmamışsa (kalkışta kaza) ilk planlı ayakta
+        const flown = f.legs.map((l) => !l.planned).lastIndexOf(true)
+        const planeLeg = flown >= 0 ? flown : 0
+        return f.legs.map((l, i) => {
           const pts = arcPoints(l.from, l.to)
-          const isLast = !l.planned && i === f.legs.length - 1
+          const isLast = i === planeLeg
           return (
             <group key={f.number + i} visible={show}>
               <Line
@@ -184,8 +187,8 @@ export default function Routes({ acc, show }: { acc: Accident; show: boolean }) 
               {isLast && <FlyingPlane pts={pts} flight={f} locked={acc.locked} show={show} onOpen={() => open(acc.id)} />}
             </group>
           )
-        }),
-      )}
+        })
+      })}
     </group>
   )
 }

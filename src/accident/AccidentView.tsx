@@ -36,7 +36,7 @@ function TermCard({ term, onClose }: { term: Term; onClose: () => void }) {
   )
 }
 
-function Transcript({ story }: { story: AccidentStory }) {
+function Transcript({ story, tz }: { story: AccidentStory; tz: string }) {
   const simT = useStore((s) => s.simT)
   const setSimT = useStore((s) => s.setSimT)
   const box = useRef<HTMLDivElement>(null)
@@ -54,7 +54,7 @@ function Transcript({ story }: { story: AccidentStory }) {
   return (
     <div className="transcript" ref={box}>
       <div className="tr-head">
-        CVR / ATC transkripti <span className="muted">GMT · tıkla: o ana git</span>
+        CVR / ATC transkripti <span className="muted">{tz} · tıkla: o ana git</span>
       </div>
       {story.transcript.map((l, i) => {
         const sp = story.speakers[l.speaker] ?? { name: l.speaker, cls: 'evt' }
@@ -323,12 +323,12 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
             </div>
           </div>
         )}
-        {tab === 'cvr' && <Transcript story={story} />}
+        {tab === 'cvr' && <Transcript story={story} tz={kit.tz === 'Z' ? 'GMT' : kit.tz} />}
         {tab === 'learn' && <Learn story={story} />}
       </aside>
 
       <aside className="panel cvr-panel">
-        <Transcript story={story} />
+        <Transcript story={story} tz={kit.tz === 'Z' ? 'GMT' : kit.tz} />
       </aside>
 
       <Timeline kit={kit} />
