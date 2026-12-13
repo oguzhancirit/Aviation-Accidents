@@ -34,23 +34,24 @@ const transcript: TranscriptLine[] = [
   L('17:38:00', 'EVENT', 'Kabin hazırlığı', 'Kaptan, olası bir acil iniş ve tahliye için kabin ekibiyle hazırlıkları konuşur. Uçuş mühendisi yakıt durumunu takip eder.', {
     v: 'approx',
   }),
-  L('17:50:00', 'UAL-FE', 'Fifteen minutes is gonna — really run us low on fuel here.', 'On beş dakika… yakıtımızı gerçekten çok azaltacak.', {
-    v: 'approx',
-    note: 'Kaptan kabin hazırlığı için "10–15 dakika daha" demişti. Mühendis endişesini yorum olarak söyler, net bir talebe dönüştürmez. Saat ve ifade yaklaşık.',
+  L('17:50:30', 'UAL-FE', 'Fifteen minutes is gonna — really run us low on fuel here.', 'On beş dakika… yakıtımızı gerçekten çok azaltacak.', {
+    note: 'Kaptan kabin hazırlığı için "10–15 dakika daha" demişti. Mühendis endişesini yorum olarak söyler, net bir talebe dönüştürmez.',
   }),
   L('18:01:00', 'EVENT', 'İniş kararı', 'Kaptan yaklaşma için dönmeye karar verir. Yakıt artık kritik düzeydedir; ekipte kimse "yakıtımız X dakika yeter" diye net bir sınır koymamıştır.', {
     v: 'approx',
   }),
-  L('18:06:40', 'UAL-FO', "We're going to lose an engine, buddy.", 'Bir motoru kaybedeceğiz.', { v: 'approx', note: 'İfade yaygın aktarılan biçimdedir.' }),
-  L('18:06:42', 'UAL-CAPT', 'Why?', 'Neden?', { v: 'approx' }),
-  L('18:06:43', 'UAL-FO', 'Fuel.', 'Yakıt.', { v: 'approx', note: 'Kaptanın "neden" sorusu, yakıt durumunu hâlâ zihninde canlandıramadığını gösterir.' }),
-  L('18:06:46', 'EVENT', 'No.4 motor durdu', 'Dört numaralı motor yakıtsızlıktan söner. Uçak havaalanına doğru dönmektedir.', { v: 'approx' }),
-  L('18:13:21', 'UAL-FE', "We've lost two engines, guys.", 'İki motoru kaybettik, arkadaşlar.', { v: 'approx' }),
+  L('18:06:40', 'EVENT', 'No.4 motor durdu', 'Yardımcı pilot "I think you just lost number four" der: dört numaralı motor yakıtsızlıktan söner. Uçak havaalanına doğru dönmektedir.'),
+  L('18:06:46', 'UAL-FO', "We're going to lose an engine…", 'Bir motoru kaybedeceğiz…'),
+  L('18:06:46', 'UAL-CAPT', 'Why?', 'Neden?'),
+  L('18:06:49', 'UAL-FO', "We're losing an engine.", 'Bir motoru kaybediyoruz.'),
+  L('18:06:49', 'UAL-CAPT', 'Why?', 'Neden?'),
+  L('18:06:49', 'UAL-FO', 'Fuel.', 'Yakıt.', { note: 'Kaptanın "neden" sorusu, yakıt durumunu hâlâ zihninde canlandıramadığını gösterir.' }),
+  L('18:13:21', 'UAL-FE', "We've lost two engines, guys.", 'İki motoru kaybettik, arkadaşlar.'),
   L('18:13:38', 'UAL-CAPT', "They're all going. We can't make Troutdale.", 'Hepsi gidiyor. Troutdale\'e yetişemeyiz.', {
     note: 'Troutdale: Portland\'ın doğusundaki küçük havaalanı.',
   }),
   L('18:13:40', 'UAL-FO', "We can't make anything.", 'Hiçbir yere yetişemeyiz.'),
-  L('18:13:46', 'UAL-CAPT', 'Okay, declare a mayday.', 'Tamam, mayday ilan et.', { v: 'approx' }),
+  L('18:13:46', 'UAL-CAPT', 'Okay, declare a mayday.', 'Tamam, mayday ilan et.'),
   L(
     '18:13:50',
     'UAL-RT',
@@ -519,7 +520,8 @@ export const united173: AccidentStory = {
       title: 'Aircraft Accident Report: United Airlines, Inc., McDonnell-Douglas DC-8-61, N8082U, Portland, Oregon, December 28, 1978 (NTSB-AAR-79-7)',
       publisher: 'National Transportation Safety Board (ABD)',
       year: '1979',
-      note: 'Resmî kaza raporu: olası neden, CVR alıntıları ve A-79-47 tavsiyesi.',
+      note: 'Resmî kaza raporu: olası neden, CVR alıntıları ve A-79-47 tavsiyesi. CVR saatleri bu rapora göre kontrol edildi (Aralık 2026).',
+      url: 'https://www.faa.gov/sites/faa.gov/files/2022-11/AAR79-07.pdf',
     },
     {
       title: 'Resource Management on the Flightdeck (NASA CP-2120)',

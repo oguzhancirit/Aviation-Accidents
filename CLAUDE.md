@@ -48,4 +48,4 @@ Pilot adayı (Oğuzhan, havacılık mühendisi) için CRM mülakatına hazırlı
 - Uydurma detay yok. Kesin olmayan bilgi `verified: false` ile işaretlenir ve UI'da "doğrulanmadı" rozeti gösterir.
 - Havalimanı geometrisi şematiktir; çıkış aralıkları yaklaşık (UI'da belirtilir).
 - Uçuş yolları rapordaki zaman işaretlerinden yaklaşık kurgulanır; boyalar temsilidir (sahne altı notunda yazar).
-- Birincil belgeler (NTSB/FAA/Wikipedia) bu ortamdan indirilemedi; içerik bilgiye dayanır, kesin olmayan satırlar `approx` rozetlidir.
+- CVR saatleri NTSB raporlarının FAA/arşiv kopyalarıyla (Tenerife: PBS NOVA) Aralık 2026'da kontrol edildi; kaynak bulunamayan satırlar `approx` rozetlidir.

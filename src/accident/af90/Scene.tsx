@@ -100,6 +100,13 @@ function Airport() {
         <planeGeometry args={[RWY_LEN, 22]} />
         <meshStandardMaterial color="#3f4448" roughness={0.45} metalness={0.05} />
       </mesh>
+      {/* orta hat çizgileri: kokpitten pist yönünü seçilir kılmak için (görünürlük artırıldı, temsili) */}
+      {Array.from({ length: Math.floor((RWY_LEN - 80) / 60) }, (_, i) => (
+        <mesh key={'cl' + i} rotation={[-Math.PI / 2, 0, 0]} position={[70 + i * 60, 0.41, 0]}>
+          <planeGeometry args={[36, 0.9]} />
+          <meshStandardMaterial color="#e4e8ea" roughness={0.6} emissive="#7d8388" emissiveIntensity={0.35} />
+        </mesh>
+      ))}
       {/* eşik çizgileri */}
       {Array.from({ length: 8 }, (_, i) => (
         <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[18, 0.42, -18 + i * 5.2]}>
@@ -118,7 +125,7 @@ function Airport() {
       </mesh>
       <points>
         <bufferGeometry attributes={{ position: lights }} />
-        <pointsMaterial size={3} sizeAttenuation={false} color="#fff4d8" toneMapped={false} />
+        <pointsMaterial size={4.5} sizeAttenuation={false} color="#fff4d8" toneMapped={false} />
       </points>
       <points>
         <bufferGeometry attributes={{ position: blue }} />
@@ -393,7 +400,7 @@ export default function AF90Scene({ active, labels }: { active: boolean; labels:
       initial="tower"
       background="#a9b1b8"
       fogColor="#a9b1b8"
-      fog={() => [60, 1700]}
+      fog={(_t, cam) => (cam === 'cockpit' ? [140, 2600] : [60, 1700])}
       end={END}
       slowMo={[IMPACT - 8, IMPACT + 3]}
       exposure={1.0}

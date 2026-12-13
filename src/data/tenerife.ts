@@ -41,7 +41,7 @@ const transcript: TranscriptLine[] = [
   ),
   L('17:02:16', 'PAA-RT', 'Third to the left, OK.', 'Soldan üçüncü, tamam.'),
   L('17:02:18', 'PAA-FE', 'Third, he said.', 'Üçüncü dedi.'),
-  L('17:02:20', 'TWR', '…ird one to your left.', '…(ü)çüncü, solunuzdaki.', { v: 'approx' }),
+  L('17:02:20', 'TWR', '…ird one to your left.', '…(ü)çüncü, solunuzdaki.'),
   L('17:02:21', 'PAA-CAPT', 'I think he said first.', 'Bence birinci dedi.'),
   L('17:02:26', 'PAA-FO', "I'll ask him again.", 'Ona tekrar soracağım.'),
   L(
@@ -112,9 +112,8 @@ const transcript: TranscriptLine[] = [
       note: 'Son cümle standart dışı ve belirsiz: "kalkış noktasındayız" mı, "kalkış yapıyoruz" mu? Okunuşu raporlarda "(at take-off)" olarak geçer.',
     },
   ),
-  L('17:06:11', 'KLM-CAPT', 'We gaan… check thrust.', 'Gidiyoruz… itkiyi kontrol et.', {
-    en: "We go… check thrust.",
-    v: 'approx',
+  L('17:06:12', 'KLM-CAPT', 'We gaan… check thrust.', 'Gidiyoruz… itkiyi kontrol et.', {
+    en: "Let's go… check thrust.",
     note: 'Frenler bırakılır, kalkış koşusu başlar.',
   }),
   L('17:06:18', 'TWR', 'OK.', 'Tamam.', {
@@ -137,8 +136,8 @@ const transcript: TranscriptLine[] = [
     'Roger, Papa Alpha one seven three six, report the runway clear.',
     'Anlaşıldı Papa Alfa 1736, pist boşaldığında bildirin.',
   ),
-  L('17:06:29', 'PAA-RT', "OK, will report when we're clear.", 'Tamam, boşalttığımızda bildireceğiz.'),
-  L('17:06:30', 'TWR', 'Thank you.', 'Teşekkürler.', { v: 'approx' }),
+  L('17:06:25', 'PAA-RT', "OK, will report when we're clear.", 'Tamam, boşalttığımızda bildireceğiz.'),
+  L('17:06:31', 'TWR', 'Thank you.', 'Teşekkürler.'),
   L('17:06:32', 'KLM-FE', 'Is hij er niet af dan?', 'O (pistten) çıkmadı mı yoksa?', {
     en: 'Is he not clear then?',
   }),
@@ -866,6 +865,14 @@ export const tenerife: AccidentStory = {
       publisher: 'Subsecretaría de Aviación Civil (İspanya) — İngilizce çevirisi',
       year: '1978',
       note: 'Resmî kaza raporu. Olası neden, katkı faktörleri ve CVR transkripti.',
+      url: 'https://www.faa.gov/sites/faa.gov/files/2022-11/Spanish_Findings_0.pdf',
+    },
+    {
+      title: 'The Final Eight Minutes (CVR/ATC transkript özeti)',
+      publisher: 'PBS NOVA',
+      year: '2006',
+      note: 'İkincil kaynak. Saatler bu sayfadaki transkripte göre kontrol edildi; resmî rapor kopyasında saat yok (Aralık 2026).',
+      url: 'https://www.pbs.org/wgbh/nova/planecrash/minutes.html',
     },
     {
       title: 'Final Report and Comments of the Netherlands Aviation Safety Board',
