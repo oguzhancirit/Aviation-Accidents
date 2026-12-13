@@ -3,7 +3,7 @@ import { airflorida90 } from '../../data/airflorida90'
 import { fmtClock } from '../../lib/geo'
 import { useStore } from '../../store'
 import CockpitFrame from '../CockpitFrame'
-import { BRIDGE, CLEARED, CLOSE_UP, EPR_ACT, EPR_IND, IMPACT, LIFTOFF, ROLL, T0, WRECK, dc9State, palmState } from '../af90/path'
+import { BRIDGE, CLEARED, CLOSE_UP, EPR_ACT, EPR_IND, IMPACT, LIFTOFF, ROLL, SHAKER, T0, WRECK, dc9State, palmState } from '../af90/path'
 import type { Label3D } from '../labels'
 import type { Kit } from './types'
 
@@ -141,7 +141,7 @@ export const airFlorida90Kit: Kit = {
     static: t > IMPACT + 1 ? 0.15 : 0.55,
   }),
   cues: [
-    { t: LIFTOFF + 1, kind: 'shaker', dur: IMPACT - LIFTOFF - 1 },
+    { t: SHAKER, kind: 'shaker', dur: IMPACT - SHAKER },
     { t: IMPACT, kind: 'impact' },
   ],
 }

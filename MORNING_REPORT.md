@@ -22,6 +22,14 @@ Ortak: küre + yıl seçimi + uçuş listesi + rota animasyonu, kazaya özel "ak
 - **Air Florida'da çarpışma anı**: köprü kamerası nehrin kuzeyinden bakar; uçak burnu yukarıda köprüye gelir, sonra kuyruk bölümü buzlu suda kalır. Ateş topu yok (raporla uyumlu).
 - **Telefon HUD'u** 3 kutuya indirildi ve üst butonların altına alındı.
 
+## Güncelleme · 13 Aralık 2026 (Claude Duet oturumu)
+- **Kaynak kontrolü yapıldı:** Air Florida (NTSB AAR-82-8), Eastern 401 (AAR-73-14) ve United 173 (AAR-79-7) CVR saatleri resmi raporların FAA/arşiv kopyalarıyla karşılaştırıldı; Tenerife saatleri PBS NOVA transkriptiyle (resmi rapor kopyasında saat yok). Doğrulanan satırlardaki `≈ yaklaşık` rozetleri kaldırıldı, yanlış saatler düzeltildi (ör. Air Florida kalkış izni 15:59:24, stick shaker 16:00:39, en yüksek irtifa 352 ft; Eastern 401 çarpışma hızı ≈ 198 kt, 28° sola yatış). Kaynak bulunamayan satırlar rozetli kaldı.
+- **Fotoğraflar hâlâ eksik:** commons.wikimedia.org ve upload.wikimedia.org bu ortamdan da açılmadı; lisans doğrulanamadığı için fotoğraf eklenmedi.
+- **Air Florida kokpiti:** kokpit kamerasında sis mesafesi uzatıldı, pist orta hat çizgileri eklendi, kenar ışıkları büyütüldü.
+- **Hikâye akışı:** her bölümde önce anlatıcı konuşur (`src/data/narration.ts`), sonra sahne oynar ve kendiliğinden sonraki bölüme geçilir. Duraklat/geri sar çalışır; akış oradan sürer. Olaysız 14 sn'den uzun aralıklar ≈ 5 sn'de geçilir.
+- **Küre:** kaza özet kartı varsayılan kapalı; "ℹ Kaza özeti" ile açılır.
+- **Doğal ses:** `ELEVENLABS_API_KEY=... npm run voices` anlatıcı ve CVR/ATC seslerini `public/audio/` altına üretir (≈ 9.500 karakter). Dosya yoksa tarayıcının en doğal sesi kullanılır (Edge'deki "Natural" sesler en iyisi).
+
 ## Bitmeyen / engellenen
 - **Birincil kaynak doğrulaması yapılamadı.** NTSB/FAA/Wikipedia sayfaları bu ortamın güvenlik kuralıyla engellendi; içerik bilgiye dayanıyor. Kesin olmayan CVR satırları ve saatler `≈ yaklaşık` rozetli. Rapordan satır satır kontrol önerilir.
 - **Gerçek fotoğraflar:** yalnızca Tenerife'de 1 lisanslı fotoğraf var (Pan Am 747, CC BY-SA). Diğer 3 kaza için Wikimedia erişimi hız sınırı/engel yüzünden yapılamadı; `photos: []` boş.

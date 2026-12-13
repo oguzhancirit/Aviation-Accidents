@@ -1,7 +1,7 @@
 import { OrbitControls, Stars } from '@react-three/drei'
 import { NoWebGL, SceneBoundary } from '../lib/SafeCanvas'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import type { OrbitControls as OrbitImpl } from 'three-stdlib'
 import { ACCIDENTS } from '../data/accidents'
@@ -39,6 +39,8 @@ function FlyTo({ target, controls }: { target: THREE.Vector3 | null; controls: R
 export default function GlobeView({ active = true }: { active?: boolean }) {
   const { year, selectedId, setYear, select, openAccident } = useStore()
   const controls = useRef<OrbitImpl>(null)
+  // özet kartı varsayılan kapalı: küre görüntüsünü kapatmasın
+  const [showFacts, setShowFacts] = useState(false)
   const years = useMemo(() => [...new Set(ACCIDENTS.map((a) => a.year))].sort(), [])
   const list = ACCIDENTS.filter((a) => year === 'all' || a.year === year)
   const selected = ACCIDENTS.find((a) => a.id === selectedId) ?? null
@@ -83,8 +85,16 @@ export default function GlobeView({ active = true }: { active?: boolean }) {
 
       <div className="hint-pill">sürükle: döndür · tekerlek: yakınlaştır · uçağa tıkla: kazayı incele</div>
 
-      {selected?.keyFacts && (
+      {selected?.keyFacts && !showFacts && (
+        <button className="fact-toggle" onClick={() => setShowFacts(true)}>
+          ℹ Kaza özeti
+        </button>
+      )}
+      {selected?.keyFacts && showFacts && (
         <aside className="fact-card" key={selected.id}>
+          <button className="fact-close" onClick={() => setShowFacts(false)} aria-label="Özeti kapat">
+            ✕
+          </button>
           <div className="fc-kicker">
             {selected.date} · {selected.place}
           </div>

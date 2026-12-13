@@ -80,8 +80,8 @@ const transcript: TranscriptLine[] = [
   L('23:42:06', 'EAL-CAPT', 'What?', 'Ne?'),
   L('23:42:07', 'EAL-FO', "We're still at two thousand, right?", 'Hâlâ 2.000 ft\'teyiz, değil mi?'),
   L('23:42:09', 'EAL-CAPT', "Hey — what's happening here?", 'Hey — burada neler oluyor?'),
-  L('23:42:10', 'EVENT', 'Radyo altimetre uyarısı', 'Radyo altimetre bip sesleri duyulur.', { v: 'approx' }),
-  L('23:42:12', 'EVENT', 'Çarpışma', 'Uçak, sola yatışlı ve ≈ 227 kt hızla Everglades bataklığına çarpar ve dağılır.'),
+  L('23:42:10', 'EVENT', 'Radyo altimetre uyarısı', 'Radyo altimetre bip sesleri duyulur; çarpmadan hemen önce kesilir.'),
+  L('23:42:12', 'EVENT', 'Çarpışma', 'Uçak 28° sola yatışlı ve ≈ 198 kt gösterge hızıyla Everglades bataklığına çarpar ve dağılır.'),
 ]
 
 export const eastern401: AccidentStory = {
@@ -104,7 +104,7 @@ export const eastern401: AccidentStory = {
     { label: 'Can kaybı', value: '101 (2\'si sonradan hastanede)', v: 'report' },
     { label: 'Hayatta kalan', value: '75', v: 'report' },
     { label: 'Uçak', value: 'L-1011-1 TriStar · N310EA · ≈ 4 aylık', v: 'approx' },
-    { label: 'Çarpışma hızı', value: '≈ 227 kt, sola yatışlı', v: 'report' },
+    { label: 'Çarpışma hızı', value: '≈ 198 kt (IAS), 28° sola yatış', v: 'report' },
     { label: 'Yer', value: 'MIA\'nın ≈ 18,7 mil BKB\'si, Everglades', v: 'report' },
     { label: 'Burun takımı', value: 'Aşağıda ve kilitliydi — sadece ampul yanmıştı', v: 'report' },
   ],
@@ -271,12 +271,12 @@ export const eastern401: AccidentStory = {
       end: E('23:42:30'),
       camera: 'crash',
       body: [
-        'Uçak sola yatışlı ve yaklaşık 227 kt hızla bataklığa çarpar. Önce sol kanat yere değer; gövde parçalanarak çamur ve suyun içinde geniş bir alana dağılır.',
+        'Uçak 28° sola yatışlı ve yaklaşık 198 kt gösterge hızıyla bataklığa çarpar. Önce sol kanat yere değer; gövde parçalanarak çamur ve suyun içinde geniş bir alana dağılır.',
         'Yumuşak bataklık zemini darbenin bir kısmını sönümler. Bu, ölümcül bir çarpışmaya rağmen 75 kişinin hayatta kalmasının nedenlerinden biridir.',
       ],
       terms: ['cfit'],
       facts: [
-        { label: 'Hız', value: '≈ 227 kt', v: 'report' },
+        { label: 'Hız', value: '≈ 198 kt (IAS)', v: 'report' },
         { label: 'Zemin', value: 'Çamur, testere otu, sığ su', v: 'report' },
       ],
     },
@@ -608,7 +608,8 @@ export const eastern401: AccidentStory = {
       title: 'Aircraft Accident Report: Eastern Air Lines, Inc., L-1011, N310EA, Miami, Florida, December 29, 1972 (NTSB-AAR-73-14)',
       publisher: 'National Transportation Safety Board (ABD)',
       year: '1973',
-      note: 'Resmî kaza raporu: olası neden, CVR alıntıları, otopilot analizi ve tavsiyeler.',
+      note: 'Resmî kaza raporu: olası neden, CVR alıntıları, otopilot analizi ve tavsiyeler. CVR saatleri ve çarpışma hızı bu rapora göre kontrol edildi (Aralık 2026).',
+      url: 'https://www.faa.gov/sites/faa.gov/files/2022-11/AAR73-14%20%28Eastern%20Flight%20401%20accident%20report%29.pdf',
     },
     {
       title: 'Resource Management on the Flightdeck (NASA CP-2120)',

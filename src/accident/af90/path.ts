@@ -6,9 +6,10 @@ export const at = (hms: string) => {
 }
 export const CLOSE_UP = at('15:51:00') // kaptan DC-9'un egzozuna yaklaşır (yaklaşık)
 export const DC9_GO = at('15:57:30')
-export const CLEARED = at('15:58:55')
+export const CLEARED = at('15:59:24')
 export const ROLL = at('15:59:46')
 export const LIFTOFF = at('16:00:33')
+export const SHAKER = at('16:00:39') // NTSB: V2 çağrısından ≈ 2 s sonra
 export const IMPACT = at('16:01:01')
 export const END = IMPACT + 60
 
