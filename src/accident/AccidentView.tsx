@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import Learn from './Learn'
 import { SoundButton, useAudioDirector, useSoundOn } from './AudioDirector'
 import { KITS } from './kits'
+import { flow, useStoryFlow } from './storyFlow'
 import type { Kit } from './kits/types'
 import { LabelLayer } from './labels'
 import { NoWebGL, SceneBoundary } from '../lib/SafeCanvas'
@@ -36,17 +37,6 @@ function TermCard({ term, onClose }: { term: Term; onClose: () => void }) {
   )
 }
 
-/** zamana göre bölüm: başlangıcı ≤ t < bitişi olan son bölüm; yoksa başlangıcı ≤ t olan son bölüm */
-function chapterAt(story: AccidentStory, t: number) {
-  let inRange = -1
-  let started = 0
-  story.chapters.forEach((c, i) => {
-    if (c.start <= t) started = i
-    if (c.start <= t && t < c.end) inRange = i
-  })
-  return inRange >= 0 ? inRange : started
-}
-
 function Transcript({ story, tz }: { story: AccidentStory; tz: string }) {
   const simT = useStore((s) => s.simT)
   const box = useRef<HTMLDivElement>(null)
@@ -73,7 +63,7 @@ function Transcript({ story, tz }: { story: AccidentStory; tz: string }) {
             key={i}
             data-i={i}
             className={`tline ${sp.cls} ${l.channel} ${i === current ? 'now' : ''} ${l.t > simT ? 'future' : ''} ${l.overlap ? 'overlap' : ''}`}
-            onClick={() => useStore.setState({ simT: l.t, chapter: chapterAt(story, l.t) })}
+            onClick={() => flow.seek(l.t)}
           >
             <div className="tmeta">
               <span className="ttime">{l.time}</span>
@@ -110,9 +100,14 @@ function useImpactShake(story: AccidentStory) {
   [story])
 }
 
+function SkipBadge() {
+  const on = useStore((s) => s.playing && s.gaps.some(([a, b]) => s.simT >= a + 2 && s.simT < b - 2))
+  return on ? <div className="slowmo skip">⏩ olaysız süre hızlı geçiliyor</div> : null
+}
+
 function Timeline({ kit }: { kit: Kit }) {
   const { story } = kit
-  const { simT, playing, speed, setSimT, setPlaying, setSpeed } = useStore()
+  const { simT, playing, speed, setPlaying, setSpeed } = useStore()
   const max = story.simEnd
   const marks = story.chapters.filter((c) => c.end > c.start)
   return (
@@ -127,10 +122,7 @@ function Timeline({ kit }: { kit: Kit }) {
           max={max}
           step={0.1}
           value={simT}
-          onChange={(e) => {
-            setPlaying(false)
-            setSimT(Number(e.target.value))
-          }}
+          onChange={(e) => flow.seek(Number(e.target.value))}
           aria-label="Zaman çizelgesi"
         />
         <div className="tl-marks">
@@ -165,7 +157,7 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
   const selectedId = useStore((s) => s.selectedId)
   const kit = KITS[selectedId ?? 'tenerife'] ?? KITS.tenerife
   const { story, Scene, Hud, Cockpit } = kit
-  const { chapter, goChapter, backToGlobe, cameraOverride, setCameraOverride, camera } = useStore()
+  const { chapter, backToGlobe, cameraOverride, setCameraOverride, camera } = useStore()
   const [tab, setTab] = useState<'story' | 'learn' | 'cvr'>('story')
   const [term, setTerm] = useState<Term | null>(null)
   const ch = story.chapters[chapter]
@@ -174,20 +166,16 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
   useAudioDirector(kit, active && soundOn)
   const termsById = useMemo(() => Object.fromEntries(story.terms.map((t) => [t.id, t])), [story])
 
+  useStoryFlow(kit, active)
   useEffect(() => {
-    if (!active) return
-    const c = story.chapters[0]
-    goChapter(0, c.start, c.end, c.camera)
-    setTab('story')
-  }, [story, goChapter, active])
-
-  const go = (i: number) => {
-    const c = story.chapters[i]
-    if (!c) return
+    if (active) setTab('story')
+  }, [story, active])
+  useEffect(() => {
     setTerm(null)
-    goChapter(i, c.start, c.end, c.camera)
     document.querySelector('.story-body')?.scrollTo({ top: 0 })
-  }
+  }, [chapter])
+
+  const go = (i: number) => flow.go(i)
 
   return (
     <div className="accident-view">
@@ -201,6 +189,7 @@ export default function AccidentView({ active = true }: { active?: boolean }) {
         <Hud />
         <Cockpit />
         <SlowMoBadge kit={kit} />
+        <SkipBadge />
         <div className="cam-bar">
           {kit.cams.map((c) => (
             <button key={c.id} className={(cameraOverride ?? camera) === c.id ? 'on' : ''} onClick={() => setCameraOverride(c.id)}>

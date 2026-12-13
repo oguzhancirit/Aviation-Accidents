@@ -16,7 +16,7 @@ export function useAudioDirector(kit: Kit, on: boolean) {
       audio.setStatic(s.playing ? a.static : a.static * 0.25)
 
       if (!s.playing) return
-      if (dt < 0 || dt > 3) {
+      if (dt < 0 || dt > 30) {
         audio.stopSpeech()
         return
       }
@@ -34,7 +34,7 @@ export function useAudioDirector(kit: Kit, on: boolean) {
       if (s.speed > 2) return
       for (const l of story.transcript) {
         if (l.overlap || l.channel === 'event') continue
-        if (crossed(l.t)) audio.speak(l)
+        if (crossed(l.t)) audio.speak(l, story.id)
       }
     })
     return () => {
@@ -56,7 +56,7 @@ export function SoundButton() {
         else audio.enable()
         setOn(!on)
       }}
-      title="Telsiz cızırtısı, konuşmalar (sentetik ses), uyarı sesleri, motor ve çarpışma sesi. Gerçek CVR kaydı değildir."
+      title="Anlatıcı, telsiz konuşmaları, uyarı sesleri, motor ve çarpışma sesi. Gerçek CVR kaydı değildir; sesler canlandırmadır."
     >
       {on ? '🔊 Ses açık' : '🔈 Sesi aç'}
       <span>canlandırma</span>

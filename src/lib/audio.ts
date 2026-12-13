@@ -30,6 +30,9 @@ class AudioEngine {
   enabled = false
   private noise: AudioBuffer | null = null
   private voices: SpeechSynthesisVoice[] = []
+  /** üretilmiş ses dosyaları: kaza id → anahtar → dosya yolu (public/audio/manifest.json) */
+  private manifest: Record<string, Record<string, string>> = {}
+  private clips = new Set<HTMLAudioElement>()
 
   enable() {
     if (!this.ctx) {
@@ -42,6 +45,10 @@ class AudioEngine {
       this.startStatic()
       this.startEngine()
       this.loadVoices()
+      fetch('./audio/manifest.json')
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((m) => (this.manifest = m ?? {}))
+        .catch(() => {})
     }
     this.ctx.resume()
     this.enabled = true
@@ -50,7 +57,7 @@ class AudioEngine {
   disable() {
     this.enabled = false
     this.ctx?.suspend()
-    if ('speechSynthesis' in window) speechSynthesis.cancel()
+    this.stopSpeech()
   }
 
   private loadVoices() {
@@ -265,16 +272,103 @@ class AudioEngine {
     lfo.stop(t + sec)
   }
 
-  private pickVoice(langs: string[]) {
+  /** dile uyan sesler arasından en doğal olanı: Edge "Natural/Online", Chrome "Google", macOS "Premium/Enhanced" */
+  private pickVoice(langs: string[], offset = 0) {
+    const rank = (v: SpeechSynthesisVoice) => (/natural|neural/i.test(v.name) ? 3 : /online|google|premium|enhanced/i.test(v.name) ? 2 : v.localService ? 0 : 1)
     for (const l of langs) {
-      const v = this.voices.find((x) => x.lang.replace('_', '-').toLowerCase().startsWith(l.toLowerCase()))
-      if (v) return v
+      const m = this.voices
+        .filter((x) => x.lang.replace('_', '-').toLowerCase().startsWith(l.toLowerCase()))
+        .sort((a, b) => rank(b) - rank(a))
+      if (m.length) return m[offset % m.length]
     }
     return undefined
   }
 
-  speak(line: TranscriptLine) {
-    if (!this.enabled || !('speechSynthesis' in window) || line.channel === 'event') return
+  private clip(url: string, radio: boolean, onEnd?: () => void) {
+    const el = new Audio(url)
+    this.clips.add(el)
+    const done = () => {
+      this.clips.delete(el)
+      onEnd?.()
+    }
+    if (radio && this.ctx && this.master) {
+      // telsiz bandı: 300–3000 Hz
+      const src = this.ctx.createMediaElementSource(el)
+      const hp = this.ctx.createBiquadFilter()
+      hp.type = 'highpass'
+      hp.frequency.value = 300
+      const lp = this.ctx.createBiquadFilter()
+      lp.type = 'lowpass'
+      lp.frequency.value = 3000
+      src.connect(hp).connect(lp).connect(this.master)
+    }
+    el.onended = done
+    el.onerror = done
+    el.play().catch(done)
+    return el
+  }
+
+  /** anlatıcı: bölüm başında hikâyeyi anlatır; bitince onDone. Geri dönen fonksiyon anlatımı keser. */
+  narrate(storyId: string, chapterId: string, text: string, onDone: () => void): () => void {
+    let finished = false
+    const finish = () => {
+      if (finished) return
+      finished = true
+      clearTimeout(safety)
+      onDone()
+    }
+    // ses kapalıysa ya da konuşma takılırsa: metin uzunluğuna göre bekle
+    const est = Math.min(Math.max(text.length * 70, 3500), 16000)
+    let safety = setTimeout(finish, this.enabled ? est + 6000 : est)
+    if (!this.enabled) return () => ((finished = true), clearTimeout(safety))
+    const url = this.manifest[storyId]?.['narr|' + chapterId]
+    if (url) {
+      const el = this.clip(url, false, finish)
+      return () => {
+        finished = true
+        clearTimeout(safety)
+        el.pause()
+        this.clips.delete(el)
+      }
+    }
+    if (!('speechSynthesis' in window)) return () => ((finished = true), clearTimeout(safety))
+    const u = new SpeechSynthesisUtterance(text)
+    const v = this.pickVoice(['tr-TR', 'tr'])
+    if (v) {
+      u.voice = v
+      u.lang = v.lang
+    } else u.lang = 'tr-TR'
+    u.rate = 1.0
+    u.onend = finish
+    u.onerror = finish
+    speechSynthesis.speak(u)
+    return () => {
+      finished = true
+      clearTimeout(safety)
+      speechSynthesis.cancel()
+    }
+  }
+
+  pauseSpeech() {
+    this.clips.forEach((c) => c.pause())
+    if ('speechSynthesis' in window) speechSynthesis.pause()
+  }
+
+  resumeSpeech() {
+    this.clips.forEach((c) => c.play().catch(() => {}))
+    if ('speechSynthesis' in window) speechSynthesis.resume()
+  }
+
+  speak(line: TranscriptLine, storyId = '') {
+    if (!this.enabled || line.channel === 'event') return
+    const url = this.manifest[storyId]?.[`${line.speaker}|${line.text}`]
+    if (url) {
+      const radio = line.channel === 'radio'
+      if (radio) this.squelch(0.09, 0.2)
+      this.clip(url, radio, radio ? () => this.squelch(0.22, 0.3) : undefined)
+      return
+    }
+    if (!('speechSynthesis' in window)) return
     const pref = this.prefFor(line.speaker)
     const u = new SpeechSynthesisUtterance(line.text.replace(/—|…/g, ', '))
     const v = this.pickVoice(pref.langs)
@@ -294,6 +388,8 @@ class AudioEngine {
   }
 
   stopSpeech() {
+    this.clips.forEach((c) => c.pause())
+    this.clips.clear()
     if ('speechSynthesis' in window) speechSynthesis.cancel()
   }
 }

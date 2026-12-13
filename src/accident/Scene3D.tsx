@@ -473,7 +473,16 @@ function Clock() {
     if (!s.playing) return
     // çarpışmaya yakın 1×'te ağır çekim
     const slow = s.speed === 1 && s.simT > IMPACT_T - 7 && s.simT < IMPACT_T + 3 ? 0.5 : 1
-    let t = s.simT + Math.min(dt, 0.1) * s.speed * slow
+    let rate = s.speed * slow
+    // boş süre: aralığın ortası ≈ 5 saniyede geçilir (SceneShell ile aynı kural)
+    const gap = s.gaps.find(([a, b]) => s.simT >= a + 2 && s.simT < b - 2)
+    if (gap) rate = Math.max(rate, (gap[1] - gap[0] - 4) / 5)
+    let t = s.simT + Math.min(dt, 0.1) * rate
+    if (gap && t > gap[1] - 2) t = gap[1] - 2
+    if (s.holdAt != null && t >= s.holdAt) {
+      if (s.simT !== s.holdAt) useStore.setState({ simT: Math.max(s.simT, s.holdAt) })
+      return
+    }
     if (s.playUntil != null && t >= s.playUntil) {
       useStore.setState({ simT: s.playUntil, playing: false, playUntil: null })
       return

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { CameraPreset } from './data/types'
+import { audio } from './lib/audio'
 
 export type View = 'globe' | 'accident'
 
@@ -16,6 +17,10 @@ type State = {
   playing: boolean
   speed: number
   playUntil: number | null
+  /** hikâye akışı: saat burada durur ama "oynuyor" kalır (anlatıcı konuşurken / bölüm sonunda) */
+  holdAt: number | null
+  /** boş süreler: bu aralıklar hızlı geçilir */
+  gaps: [number, number][]
   chapter: number
   camera: CameraPreset
   cameraOverride: CameraPreset | null
@@ -30,7 +35,10 @@ export const useStore = create<State>((set) => ({
   view: 'globe',
   year: 1977,
   selectedId: 'tenerife',
-  openAccident: (id) => set({ view: 'accident', selectedId: id, simT: 0, chapter: 0, playing: false, playUntil: null, cameraOverride: null }),
+  openAccident: (id) => {
+    audio.enable() // tıklama anında: hikâye sesli başlasın
+    set({ view: 'accident', selectedId: id, simT: 0, chapter: 0, playing: false, playUntil: null, holdAt: null, cameraOverride: null })
+  },
   backToGlobe: () => set({ view: 'globe', playing: false }),
   setYear: (year) => set({ year }),
   select: (selectedId) => set({ selectedId }),
@@ -38,6 +46,8 @@ export const useStore = create<State>((set) => ({
   playing: false,
   speed: 1,
   playUntil: null,
+  holdAt: null,
+  gaps: [],
   chapter: 0,
   camera: 'top',
   cameraOverride: null,

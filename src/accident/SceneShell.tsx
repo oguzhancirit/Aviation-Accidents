@@ -82,7 +82,16 @@ function Clock({ end, slowMo }: { end: number; slowMo?: [number, number] }) {
     const s = useStore.getState()
     if (!s.playing) return
     const slow = slowMo && s.speed === 1 && s.simT > slowMo[0] && s.simT < slowMo[1] ? 0.5 : 1
-    let t = s.simT + Math.min(dt, 0.1) * s.speed * slow
+    let rate = s.speed * slow
+    // boş süre: aralığın ortası ≈ 5 saniyede geçilir, kenarlarda 2 sn normal hız
+    const gap = s.gaps.find(([a, b]) => s.simT >= a + 2 && s.simT < b - 2)
+    if (gap) rate = Math.max(rate, (gap[1] - gap[0] - 4) / 5)
+    let t = s.simT + Math.min(dt, 0.1) * rate
+    if (gap && t > gap[1] - 2) t = gap[1] - 2
+    if (s.holdAt != null && t >= s.holdAt) {
+      if (s.simT !== s.holdAt) useStore.setState({ simT: Math.max(s.simT, s.holdAt) })
+      return
+    }
     if (s.playUntil != null && t >= s.playUntil) {
       useStore.setState({ simT: s.playUntil, playing: false, playUntil: null })
       return
