@@ -51,9 +51,10 @@ async function pickVoices() {
       console.error("Anahtar geçersiz. ELEVENLABS_API_KEY secret'ına anahtarın kimliğini değil, oluşturulurken bir kez gösterilen 'sk_' ile başlayan anahtarın kendisini koy.")
       process.exit(1)
     }
-    if (/missing_permissions|permission/i.test(body)) {
-      console.error(`Anahtarın izni yetmiyor (${r.status} ${d.status ?? ''}): ${d.message ?? ''}\nElevenLabs'te anahtarı düzenleyip en az "Voices: Read" ve "Text to Speech" izinlerini aç.`)
-      process.exit(1)
+    if (/missing_permissions/i.test(body)) {
+      // anahtarda ses listesini okuma izni yok: ElevenLabs'in herkese açık hazır (premade) seslerini kullan
+      console.log('Anahtarın ses listesi izni yok; ElevenLabs\'in hazır sesleri kullanılıyor.')
+      return assign(PREMADE.narrator, PREMADE.pool)
     }
     if (r.status === 401 || /invalid_api_key|authentication/i.test(body)) {
       console.error(`ElevenLabs anahtarı reddetti (${r.status} ${d.status ?? d.code ?? ''}): ${d.message ?? ''}`)
@@ -68,14 +69,24 @@ async function pickVoices() {
   const male = all.filter((v) => (v.labels?.gender ?? '').toLowerCase() === 'male')
   const pool = male.length ? male : all
   const narrator = all.find((v) => /narrat|documentary|story/i.test(JSON.stringify(v.labels ?? {}))) ?? pool[0]
+  return assign(narrator.voice_id, pool.map((v) => v.voice_id))
+}
+
+// ElevenLabs'in hazır erkek sesleri (anlatıcı: George)
+const PREMADE = {
+  narrator: 'JBFqnCBsd6RMkjVDRZzb',
+  pool: ['pNInz6obpgDQGcFmaJgB', 'onwK4e9ZLuTAKqWW03F9', 'nPczCjzI2devNBz1zQrb', 'TxGEqnHWrfWFTfGW9XjX', 'ErXwobaYiN019PkySvjV', 'N2lVS1w4EtoT3dr4eOWO', 'IKne3meq5aSn9XLyUdCD', 'TX3LPaxmHKxFdv7VOQHJ'],
+}
+
+function assign(narratorId, poolIds) {
   const roles = new Set()
   for (const s of allStories) for (const l of s.transcript) if (l.channel !== 'event') roles.add(`${s.id}:${roleOf(l.speaker)}`)
-  const map = { narrator: narrator.voice_id }
+  const map = { narrator: narratorId }
   let i = 0
   for (const r of [...roles].sort()) {
-    let v = pool[i++ % pool.length]
-    if (v.voice_id === narrator.voice_id && pool.length > 1) v = pool[i++ % pool.length]
-    map[r] = v.voice_id
+    let v = poolIds[i++ % poolIds.length]
+    if (v === narratorId && poolIds.length > 1) v = poolIds[i++ % poolIds.length]
+    map[r] = v
   }
   writeFileSync(voicesFile, JSON.stringify(map, null, 2) + '\n')
   console.log(`Sesler seçildi → scripts/voices.json (${Object.keys(map).length} rol)`)
@@ -93,6 +104,8 @@ async function tts(voiceId, text, file) {
   })
   if (!r.ok) {
     const body = await r.text()
+    if (/missing_permissions/i.test(body))
+      throw new QuotaError("anahtarın seslendirme (Text to Speech) izni yok; ElevenLabs'te anahtarı düzenleyip bu izni aç ve işi tekrar çalıştır.")
     if (r.status === 402 || ((r.status === 401 || r.status === 403 || r.status === 429) && QUOTA.test(body)))
       throw new QuotaError(`${r.status} ${body.slice(0, 300)}`)
     throw new Error(`${r.status} ${body.slice(0, 300)}`)
@@ -153,7 +166,7 @@ for (const s of stories) {
         await tts(j.voice, j.text, file)
       } catch (e) {
         if (e instanceof QuotaError) {
-          stopped = `ElevenLabs kotayı/planı reddetti: ${e.message}`
+          stopped = `ElevenLabs isteği reddetti: ${e.message}`
           console.log('durdu')
           break
         }
