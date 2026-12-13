@@ -1,1 +1,16 @@
-{}
+{
+ "tenerife": {
+  "narr|bomb": "./audio/tenerife/narr-bomb.mp3",
+  "narr|congestion": "./audio/tenerife/narr-congestion.mp3",
+  "narr|pressure": "./audio/tenerife/narr-pressure.mp3",
+  "narr|fog": "./audio/tenerife/narr-fog.mp3",
+  "narr|backtrack": "./audio/tenerife/narr-backtrack.mp3",
+  "narr|third": "./audio/tenerife/narr-third.mp3",
+  "narr|ready": "./audio/tenerife/narr-ready.mp3",
+  "narr|nowattakeoff": "./audio/tenerife/narr-nowattakeoff.mp3",
+  "narr|heterodyne": "./audio/tenerife/narr-heterodyne.mp3",
+  "narr|notclear": "./audio/tenerife/narr-notclear.mp3",
+  "narr|impact": "./audio/tenerife/narr-impact.mp3",
+  "narr|why": "./audio/tenerife/narr-why.mp3"
+ }
+}
