@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Gizli anahtarlar asla commit edilmez
+.env
+.env.*
+!.env.example
+*.pem
